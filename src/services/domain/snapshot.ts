@@ -266,7 +266,21 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
         ...audit,
       },
     ],
-    invoices: [{ id: "INV-DEMO-1", studentId: canonicalStudentId("STU-0001"), issuedAt: "2026-11-01T02:00:00.000Z", ...audit }],
+    invoices: [
+      {
+        id: "INV-DEMO-1",
+        studentId: canonicalStudentId("STU-0001"),
+        issuedAt: "2026-11-01T02:00:00.000Z",
+        documentNumber: "INV-2026-0001",
+        studentNameSnapshot: "Nong Ananda",
+        institutionNameSnapshot: "BrightMind Academy",
+        issuerNameSnapshot: "Kittisak Wongchai",
+        discountId: null,
+        discountSatang: 0,
+        notes: "",
+        ...audit,
+      },
+    ],
     invoiceItems: [
       {
         id: "INV-ITEM-1",

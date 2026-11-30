@@ -1,6 +1,7 @@
 import type { Student } from "../../types";
 import type { CourseLifecycleStatus, DomainSnapshot, LearningRecord, StudentCourse } from "../../types/domain";
 import { todayISO } from "../../utils/format";
+import { selectAvailablePrepaidSatang, selectInvoiceOutstandingSatang } from "./billing";
 import { presentCourse, type CoursePresentation } from "./courseChain";
 import { billingDiscrepancy } from "./schedule";
 
@@ -119,8 +120,7 @@ export function selectStudentProfile(snapshot: DomainSnapshot, studentId: string
       amountSatang: receipt.amountSatang,
       summary: receipt.summarySnapshot,
     }));
-  const invoiced = invoices.reduce((sum, invoice) => sum + invoice.totalSatang, 0);
-  const paid = payments.reduce((sum, payment) => sum + payment.amountSatang, 0);
+  const availablePrepaid = selectAvailablePrepaidSatang(snapshot, studentId);
   const courseIds = new Set(courses.map((course) => course.course.id));
   const discrepancies = [
     ...(snapshot.financialImpactFlags ?? [])
@@ -137,8 +137,8 @@ export function selectStudentProfile(snapshot: DomainSnapshot, studentId: string
     upcoming: upcomingSessions(snapshot, studentId, asOf),
     learning,
     outstandingOpeningSatang: finance?.outstandingBalanceSatang ?? null,
-    prepaidCreditSatang: finance?.prepaidCreditSatang ?? null,
-    invoiceOutstandingSatang: Math.max(0, invoiced - paid),
+    prepaidCreditSatang: finance?.prepaidCreditSatang == null && availablePrepaid === 0 ? null : availablePrepaid,
+    invoiceOutstandingSatang: selectInvoiceOutstandingSatang(snapshot, studentId),
     invoices,
     payments,
     receipts,

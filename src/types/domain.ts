@@ -179,10 +179,20 @@ export interface Discount extends AuditFields {
   studentCourseId: string | null;
 }
 
+export type InvoiceChargeKind = "tuition" | "additional" | "expiry" | "discount";
+
 export interface Invoice extends AuditFields {
   id: string;
   studentId: string;
   issuedAt: string;
+  /** Assigned once. Missing on older rows until the billing upgrade fills it. */
+  documentNumber?: string;
+  studentNameSnapshot?: string;
+  institutionNameSnapshot?: string;
+  issuerNameSnapshot?: string;
+  discountId?: string | null;
+  discountSatang?: number;
+  notes?: string;
 }
 
 export interface InvoiceItem extends AuditFields {
@@ -191,7 +201,11 @@ export interface InvoiceItem extends AuditFields {
   studentCourseId: string;
   description: string;
   amountSatang: number;
+  chargeKind?: InvoiceChargeKind;
 }
+
+/** Money received outside the app. Prepaid credit is earlier money, not a new receipt. */
+export type PaymentFunding = "received" | "prepaid_credit";
 
 export interface Payment extends AuditFields {
   id: string;
@@ -199,6 +213,11 @@ export interface Payment extends AuditFields {
   paidAt: string;
   amountSatang: number;
   discountId: string | null;
+  /** Missing on older rows. Those rows are money received, not a credit draw. */
+  funding?: PaymentFunding;
+  method?: string | null;
+  reference?: string;
+  notes?: string;
 }
 
 export interface PaymentAllocation extends AuditFields {
@@ -216,6 +235,17 @@ export interface Receipt extends AuditFields {
   amountSatang: number;
   studentNameSnapshot: string;
   summarySnapshot: string;
+  /** Missing means the receipt is still issued. */
+  cancelledAt?: string | null;
+  cancelledBy?: string | null;
+  cancellationReason?: string | null;
+  replacesReceiptId?: string | null;
+  replacedByReceiptId?: string | null;
+  institutionNameSnapshot?: string;
+  issuerNameSnapshot?: string;
+  issuerTitleSnapshot?: string;
+  /** JSON written when the receipt is issued. Later edits do not change it. */
+  allocationSnapshot?: string;
 }
 
 export interface AuditLog {

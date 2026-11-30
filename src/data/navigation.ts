@@ -51,9 +51,9 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     to: "/receipts",
-    label: "Receipt Management",
+    label: "Billing & Receipts",
     icon: Receipt,
-    description: "Receipts will be added in a later release. Student records are available now.",
+    description: "Invoices, payments received outside the app, and receipts.",
     permission: "finance.view",
   },
   {

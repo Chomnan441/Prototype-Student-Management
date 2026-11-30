@@ -11,7 +11,7 @@ import { AccountGatePage } from "./pages/AccountGatePage";
 import { CourseManagementPage } from "./pages/CourseManagementPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
-import { ReceiptsPage } from "./pages/ReceiptsPage";
+import { BillingPage } from "./pages/BillingPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignInPage } from "./pages/SignInPage";
@@ -114,7 +114,7 @@ function AppRoutes() {
           path="receipts"
           element={
             <PermissionRoute permission="finance.view">
-              <ReceiptsPage />
+              <BillingPage />
             </PermissionRoute>
           }
         />

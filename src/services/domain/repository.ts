@@ -33,6 +33,15 @@ import {
   upgradeSchedule,
   type ClassDraft,
 } from "./schedule";
+import {
+  cancelReceipt as writeCancelReceipt,
+  createInvoice as writeInvoice,
+  issueReceipt as writeIssueReceipt,
+  recordPayment as writeRecordPayment,
+  replaceReceipt as writeReplaceReceipt,
+  upgradeBilling,
+  type RecordPaymentInput,
+} from "./billing";
 import { remapStudentIdentity } from "./studentIdentity";
 import { buildSnapshot } from "./snapshot";
 import { studentRepository } from "../studentRepository";
@@ -229,7 +238,7 @@ export const domainRepository = {
               )
             : refreshed.snapshot;
           const scheduled = upgradeSchedule(snapshot);
-          const ready = scheduled.changed
+          const scheduledSnapshot = scheduled.changed
             ? withLog(
                 scheduled.snapshot,
                 "migration",
@@ -239,7 +248,18 @@ export const domainRepository = {
                 "Added class type, notes, and synthetic schedule examples. Existing learning records were kept.",
               )
             : scheduled.snapshot;
-          if (accounts.changed || identity.changed || catalog.changed || refreshed.changed || scheduled.changed) {
+          const billed = upgradeBilling(scheduledSnapshot);
+          const ready = billed.changed
+            ? withLog(
+                billed.snapshot,
+                "migration",
+                "invoice",
+                "directory",
+                "billing-numbers",
+                "Assigned invoice numbers that were missing. Issued receipts and payments were not changed.",
+              )
+            : billed.snapshot;
+          if (accounts.changed || identity.changed || catalog.changed || refreshed.changed || scheduled.changed || billed.changed) {
             store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(ready));
           }
           return { snapshot: ready, warning: null, canPersist: true };
@@ -818,6 +838,37 @@ export const domainRepository = {
   ): DomainSnapshot {
     const coded = domainRepository.updateStudentCodeSettings(snapshot, settings, actorId);
     return domainRepository.saveSystemConfiguration(coded, draft, actorId);
+  },
+
+  createInvoice(
+    snapshot: DomainSnapshot,
+    input: { studentId: string; courseIds: string[]; discountId: string | null; notes: string; issuedOn: string },
+    actorId: string,
+  ): DomainSnapshot {
+    return withLog(writeInvoice(snapshot, actorId, input), actorId, "invoice", input.studentId, "create", "Issued an invoice.");
+  },
+
+  recordPayment(snapshot: DomainSnapshot, input: RecordPaymentInput, actorId: string): DomainSnapshot {
+    return withLog(writeRecordPayment(snapshot, actorId, input), actorId, "payment", input.studentId, "create", "Recorded a payment received outside the app.");
+  },
+
+  issueReceipt(snapshot: DomainSnapshot, paymentId: string, actorId: string): DomainSnapshot {
+    return withLog(writeIssueReceipt(snapshot, actorId, paymentId), actorId, "receipt", paymentId, "issue", "Issued a receipt.");
+  },
+
+  cancelReceipt(snapshot: DomainSnapshot, receiptId: string, reason: string, actorId: string): DomainSnapshot {
+    return withLog(writeCancelReceipt(snapshot, actorId, receiptId, reason), actorId, "receipt", receiptId, "cancel", "Cancelled a receipt without changing the payment.");
+  },
+
+  replaceReceipt(snapshot: DomainSnapshot, receiptId: string, reason: string, actorId: string): DomainSnapshot {
+    return withLog(
+      writeReplaceReceipt(snapshot, actorId, receiptId, reason),
+      actorId,
+      "receipt",
+      receiptId,
+      "replace",
+      "Issued a replacement receipt. The original receipt and payment were kept.",
+    );
   },
 
   prepareReceipt(snapshot: DomainSnapshot, actorId: string, action: "issue" | "payment" | "cancel"): void {

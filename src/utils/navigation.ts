@@ -28,7 +28,7 @@ export function describePath(pathname: string, studentName?: string): { pageName
     "/schedule": "Weekly Schedule",
     "/courses": "Course Management",
     "/availability": "Staff Availability",
-    "/receipts": "Receipt Management",
+    "/receipts": "Billing & Receipts",
     "/staff": "Staff Accounts",
     "/settings": "Settings",
     "/admin": "Admin Dashboard",

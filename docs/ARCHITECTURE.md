@@ -114,6 +114,14 @@ Overlap between staff or students is returned as a warning. Capacity figures sta
 
 `/students/:id` reads the same snapshot through `selectStudentProfile`. Current courses are planned and in progress. Course history is completed, closed, and expired. Upcoming sessions are class records on or after today. Learning history, invoices, payments, receipts, and discrepancy warnings come from those stored rows. The profile does not read legacy enrollments or remaining sessions. A schedule edit updates this page because both screens use the domain snapshot. PDF downloads are text documents built in the browser. Receipt, payment, and cancellation buttons only call the existing permission check. A full receipt form is still not built. Additional fees use recorded session prices only. Hours with no recorded price stay “Not recorded”. Discounts are not applied on this page.
 
+## Phase 08 billing
+
+`/receipts` reads invoices, payments, allocations, and receipts from the domain snapshot. Prices on an invoice come from recorded session prices and the course rate version already stored. A newer price list does not change those rows. Group 3 stays free. One selected discount can reduce a new invoice. A custom hourly discount does not replace a recorded price. How several discounts stack is unresolved.
+
+Payments record money received outside the app. Allocations are separate rows. Unallocated money is prepaid credit. Credit is spent only when a later allocation says so. An unknown opening balance is not spendable. A receipt is issued for a received payment, stores the amount, recipient, institution, and allocation text, and can be downloaded again. Cancellation keeps the payment and the receipt number. A replacement uses a new number and the same payment. Cancellation is not a refund.
+
+Invoice creation is limited to an active admin because there is no separate invoice permission. Payment recording and receipt cancellation stay on their own permissions.
+
 ## Reuse before adding UI
 
 - Layout: `DashboardLayout`, `Sidebar`, `Header`

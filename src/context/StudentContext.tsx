@@ -9,6 +9,7 @@ import type { PermissionCode } from "../services/domain/access";
 import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../types";
 import type { DomainSnapshot, LearningMode, StaffUserRecord, StudentCodeSettings, TargetHours, TeacherType } from "../types/domain";
 import type { ClassDraft } from "../services/domain/schedule";
+import type { RecordPaymentInput } from "../services/domain/billing";
 
 interface DomainContextValue {
   snapshot: DomainSnapshot;
@@ -47,6 +48,11 @@ interface DomainContextValue {
   saveSystemConfiguration: (draft: SystemConfigurationDraft) => void;
   saveAdminSettings: (settings: StudentCodeSettings, draft: SystemConfigurationDraft) => void;
   prepareReceipt: (action: "issue" | "payment" | "cancel") => void;
+  createInvoice: (input: { studentId: string; courseIds: string[]; discountId: string | null; notes: string; issuedOn: string }) => void;
+  recordPayment: (input: RecordPaymentInput) => void;
+  issueReceipt: (paymentId: string) => void;
+  cancelReceipt: (receiptId: string, reason: string) => void;
+  replaceReceipt: (receiptId: string, reason: string) => void;
   resetDemoData: () => void;
   getStudent: (id: string) => Student | undefined;
 }
@@ -169,6 +175,21 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       },
       prepareReceipt: (action) => {
         domainRepository.prepareReceipt(loaded.snapshot, actorId, action);
+      },
+      createInvoice: (input) => {
+        commit(domainRepository.createInvoice(loaded.snapshot, input, actorId));
+      },
+      recordPayment: (input) => {
+        commit(domainRepository.recordPayment(loaded.snapshot, input, actorId));
+      },
+      issueReceipt: (paymentId) => {
+        commit(domainRepository.issueReceipt(loaded.snapshot, paymentId, actorId));
+      },
+      cancelReceipt: (receiptId, reason) => {
+        commit(domainRepository.cancelReceipt(loaded.snapshot, receiptId, reason, actorId));
+      },
+      replaceReceipt: (receiptId, reason) => {
+        commit(domainRepository.replaceReceipt(loaded.snapshot, receiptId, reason, actorId));
       },
       resetDemoData: () => {
         setLoaded({ snapshot: domainRepository.reset(), warning: null, canPersist: true });

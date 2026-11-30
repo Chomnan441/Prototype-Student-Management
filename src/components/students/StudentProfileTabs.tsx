@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import type { KeyboardEvent } from "react";
 import { CalendarDays, ClipboardList, FileText, GraduationCap, History, Receipt, UserRound } from "lucide-react";
 import { useDomain } from "../../hooks/useDomain";
-import { useToast } from "../../hooks/useToast";
 import { downloadPdf } from "../../services/documents/simplePdf";
 import { selectStudentProfile, type ProfileCourse, type ProfileLearningRow, type StudentProfileView } from "../../services/domain/studentProfile";
 import type { Student } from "../../types";
@@ -45,8 +45,7 @@ export function StudentProfileTabs({
   canRecordPayment: boolean;
   canCancelReceipt: boolean;
 }) {
-  const { snapshot, prepareReceipt } = useDomain();
-  const { pushToast } = useToast();
+  const { snapshot } = useDomain();
   const [active, setActive] = useState<TabId>("overview");
   const profile = useMemo(() => selectStudentProfile(snapshot, student.id), [snapshot, student.id]);
 
@@ -102,14 +101,6 @@ export function StudentProfileTabs({
             canIssue={canIssue}
             canRecordPayment={canRecordPayment}
             canCancelReceipt={canCancelReceipt}
-            onAction={(action, label) => {
-              try {
-                prepareReceipt(action);
-                pushToast(`${label} is allowed for this account. The receipt form is not in this prototype yet.`);
-              } catch (caught) {
-                pushToast(caught instanceof Error ? caught.message : "That action was refused.", "error");
-              }
-            }}
           />
         ) : null}
         {active === "documents" ? <DocumentsPanel profile={profile} canSchedule={canSchedule} canFinance={canFinance} /> : null}
@@ -315,14 +306,12 @@ function BillingPanel({
   canIssue,
   canRecordPayment,
   canCancelReceipt,
-  onAction,
 }: {
   profile: StudentProfileView;
   allowed: boolean;
   canIssue: boolean;
   canRecordPayment: boolean;
   canCancelReceipt: boolean;
-  onAction: (action: "issue" | "payment" | "cancel", label: string) => void;
 }) {
   if (!allowed) return <EmptyState icon={Receipt} title="Billing is hidden" description="This account cannot view financial information." />;
   return (
@@ -342,9 +331,9 @@ function BillingPanel({
       <RecordList title="Payments" empty="No payments." rows={profile.payments.map((payment) => `${formatDate(payment.paidAt.slice(0, 10))} · ${formatSatang(payment.amountSatang)} THB · allocated ${formatSatang(payment.allocatedSatang)} THB`)} />
       <RecordList title="Receipts" empty="No receipts." rows={profile.receipts.map((receipt) => `${receipt.code} · ${formatDate(receipt.issuedAt.slice(0, 10))} · ${formatSatang(receipt.amountSatang)} THB · ${receipt.summary}`)} />
       <div className="flex flex-wrap gap-2">
-        {canIssue ? <button type="button" className="h-10 rounded-lg border border-slate-300 px-3 text-sm" onClick={() => onAction("issue", "Issue receipt")}>Issue receipt</button> : null}
-        {canRecordPayment ? <button type="button" className="h-10 rounded-lg border border-slate-300 px-3 text-sm" onClick={() => onAction("payment", "Record payment")}>Record payment</button> : null}
-        {canCancelReceipt ? <button type="button" className="h-10 rounded-lg border border-slate-300 px-3 text-sm" onClick={() => onAction("cancel", "Cancel receipt")}>Cancel receipt</button> : null}
+        {canIssue ? <Link className="inline-flex h-10 items-center rounded-lg border border-slate-300 px-3 text-sm" to={`/receipts?student=${profile.student.id}&tab=receipts`}>Issue receipt</Link> : null}
+        {canRecordPayment ? <Link className="inline-flex h-10 items-center rounded-lg border border-slate-300 px-3 text-sm" to={`/receipts?student=${profile.student.id}&tab=payments`}>Record payment</Link> : null}
+        {canCancelReceipt ? <Link className="inline-flex h-10 items-center rounded-lg border border-slate-300 px-3 text-sm" to={`/receipts?student=${profile.student.id}&tab=receipts`}>Cancel receipt</Link> : null}
       </div>
     </div>
   );

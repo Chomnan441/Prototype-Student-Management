@@ -153,11 +153,11 @@ export function defaultSystemConfiguration(): SystemConfiguration {
     availableTargetHours: [10, 20, 30, 40],
     courseExpiryCalendarMonths: 5,
     numbering: {
-      invoicePrefix: "INV",
+      invoicePrefix: "INV-2026",
       invoiceNext: 2,
       invoiceWidth: 4,
-      receiptPrefix: "RCPT",
-      receiptNext: 2,
+      receiptPrefix: "REC-2026",
+      receiptNext: 1,
       receiptWidth: 4,
     },
     institution: {
