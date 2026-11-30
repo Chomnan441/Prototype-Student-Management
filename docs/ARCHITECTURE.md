@@ -136,6 +136,16 @@ An invoice PDF uses the stored item amounts, not a new price calculation. Paymen
 
 A receipt PDF reads the stored receipt number, date, amount, recipient, institution, and allocation snapshot. Re-downloading it does not read current rates. If the snapshot has no allocation JSON, the stored summary is printed and current allocations are not rebuilt. A replacement names the original receipt number. The signature area is a blank line because no signature image is stored. The current logo can change the header because a receipt does not store an image. Cancelling a receipt still does not refund the payment.
 
+## Phase 10 dashboard
+
+`/dashboard` is the home page for an active signed-in account. `/` redirects there. Unsigned visitors go to `/login`, and a pending account stays on `/pending-approval`. Rejected and disabled accounts keep the existing account gate. `/admin` remains limited to an active admin. Staff Availability stays in the route list and is hidden from the sidebar until that feature is specified.
+
+Every card and section reads `selectDashboard` from the shared snapshot. There is no separate dashboard total. Active courses are courses whose stored lifecycle is in progress. Planned courses are not counted as active. Near completion and approaching expiry use optional thresholds on the system configuration: 120 remaining minutes and 30 days. The school has not confirmed those values. An admin can change them in Admin settings. A missing stored value falls back to the prototype default and does not rewrite an older snapshot.
+
+A card opens the existing page with a query the page reads: student status, schedule date, course status or attention, billing tab, or pending staff. The attention filter and the dashboard count use the same `courseMatchesAttention` check. Outstanding tuition is hidden without `finance.view`, and today's schedule is hidden without `schedules.view`.
+
+Settings is available to every active account. It shows the simulated profile and asks before logout. The student-code sequence and Reset Demo Data stay limited to an admin. Reset replaces the shared demo snapshot, including courses, classes, billing documents, and staff accounts created in the browser, and it keeps the earlier student archive.
+
 ## Reuse before adding UI
 
 - Layout: `DashboardLayout`, `Sidebar`, `Header`

@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { CircleAlert, Pencil, Plus, Trash2 } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useDomain } from "../hooks/useDomain";
 import { useSession } from "../hooks/useSession";
 import { useToast } from "../hooks/useToast";
 import { describeCourseImpact, presentCourse } from "../services/domain/courseChain";
+import { courseMatchesAttention, type CourseAttention } from "../services/domain/dashboard";
 import type { CourseLifecycleStatus, StudentCourse, TargetHours } from "../types/domain";
 import { TARGET_HOURS } from "../types/domain";
 import { displayName, formatDate, formatSatang } from "../utils/format";
@@ -21,6 +23,9 @@ const STATUS_LABEL: Record<CourseLifecycleStatus, string> = {
 const fieldClass =
   "mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
 
+const actionButton =
+  "inline-flex h-8 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-medium text-slate-800 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500";
+
 function formatHours(minutes: number): string {
   const hours = minutes / 60;
   return Number.isInteger(hours) ? String(hours) : hours.toFixed(1);
@@ -30,9 +35,20 @@ export function CourseManagementPage() {
   const { snapshot, createNextCourse, updatePlannedCourse, resolveExpiredCourse, deleteCourse } = useDomain();
   const { user } = useSession();
   const { pushToast } = useToast();
+  const [params, setParams] = useSearchParams();
+  const requestedAttention = params.get("attention");
+  const attention: CourseAttention | null = requestedAttention === "expiry" || requestedAttention === "near" || requestedAttention === "unresolved" || requestedAttention === "billing" ? requestedAttention : null;
+  const requestedStatus = params.get("status");
+  const urlStatus: CourseLifecycleStatus | "all" = requestedStatus === "planned" || requestedStatus === "in_progress" || requestedStatus === "completed" || requestedStatus === "expired" || requestedStatus === "closed" ? requestedStatus : "all";
   const [query, setQuery] = useState("");
   const [subjectId, setSubjectId] = useState("all");
-  const [status, setStatus] = useState<CourseLifecycleStatus | "all">("all");
+  const [status, setStatusState] = useState<CourseLifecycleStatus | "all">(attention ? "all" : urlStatus);
+  const filterKey = `${requestedStatus ?? ""}|${requestedAttention ?? ""}`;
+  const [seenFilter, setSeenFilter] = useState(filterKey);
+  if (filterKey !== seenFilter) {
+    setSeenFilter(filterKey);
+    setStatusState(attention ? "all" : urlStatus);
+  }
   const [editId, setEditId] = useState("");
   const [editHours, setEditHours] = useState<TargetHours>(20);
   const [resolveId, setResolveId] = useState("");
@@ -48,7 +64,7 @@ export function CourseManagementPage() {
     return snapshot.studentCourses
       .filter((course) => course.deletedAt === null)
       .filter((course) => subjectId === "all" || course.subjectId === subjectId)
-      .filter((course) => status === "all" || course.lifecycleStatus === status)
+      .filter((course) => attention ? courseMatchesAttention(snapshot, course, attention) : status === "all" || course.lifecycleStatus === status)
       .filter((course) => {
         if (!needle) return true;
         const student = students.find((row) => row.id === course.studentId);
@@ -57,7 +73,7 @@ export function CourseManagementPage() {
         return haystack.includes(needle);
       })
       .sort((left, right) => left.studentId.localeCompare(right.studentId) || left.subjectId.localeCompare(right.subjectId) || left.courseNumber - right.courseNumber);
-  }, [query, snapshot.studentCourses, status, students, subjectId, subjects]);
+  }, [attention, query, snapshot, status, students, subjectId, subjects]);
 
   const expired = snapshot.studentCourses.filter((course) => {
     if (course.deletedAt !== null || course.lifecycleStatus !== "expired") return false;
@@ -131,7 +147,15 @@ export function CourseManagementPage() {
         </label>
         <label className="block text-sm font-medium text-slate-700">
           Status
-          <select className={fieldClass} value={status} onChange={(event) => setStatus(event.target.value as CourseLifecycleStatus | "all")}>
+          <select className={fieldClass} value={attention ? "all" : status} onChange={(event) => {
+            const value = event.target.value as CourseLifecycleStatus | "all";
+            setStatusState(value);
+            const next = new URLSearchParams(params);
+            next.delete("attention");
+            if (value === "all") next.delete("status");
+            else next.set("status", value);
+            setParams(next, { replace: true });
+          }}>
             <option value="all">All statuses</option>
             {Object.entries(STATUS_LABEL).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
@@ -139,6 +163,7 @@ export function CourseManagementPage() {
           </select>
         </label>
       </section>
+      {attention ? <p className="text-sm text-slate-600">Showing the dashboard filter. Choose a status to clear it.</p> : null}
 
       <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-[1180px] text-left text-sm">
@@ -299,19 +324,29 @@ function CourseRow({
         {resolution ? <p className="text-xs text-slate-500">Final charge {formatSatang(resolution.finalChargeSatang)} THB</p> : null}
       </td>
       <td className="px-4 py-3">
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex w-44 flex-col gap-1.5">
           {isLatest ? (
-            <button type="button" className="text-sm font-medium text-indigo-700" onClick={() => onCreateNext(snapshot.systemConfiguration?.defaultTargetHours ?? 20)}>
+            <button type="button" className={actionButton} onClick={() => onCreateNext(snapshot.systemConfiguration?.defaultTargetHours ?? 20)}>
+              <Plus className="size-3.5 shrink-0 text-indigo-600" aria-hidden="true" />
               Create next course
             </button>
           ) : null}
           {course.lifecycleStatus === "planned" ? (
-            <button type="button" className="text-sm font-medium text-slate-700" onClick={onEdit}>Edit planned course</button>
+            <button type="button" className={actionButton} onClick={onEdit}>
+              <Pencil className="size-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+              Edit planned course
+            </button>
           ) : null}
           {isAdmin && course.lifecycleStatus === "expired" && !resolution ? (
-            <button type="button" className="text-sm font-medium text-amber-800" onClick={onResolve}>Resolve expiry</button>
+            <button type="button" className={`${actionButton} border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100`} onClick={onResolve}>
+              <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+              Resolve expiry
+            </button>
           ) : null}
-          <button type="button" className="text-sm font-medium text-rose-700" onClick={onDelete}>Delete</button>
+          <button type="button" className={`${actionButton} border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100`} onClick={onDelete}>
+            <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
+            Delete
+          </button>
         </div>
       </td>
     </tr>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { GraduationCap, LogOut } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { NAV_ITEMS } from "../../data/navigation";
 import { useAccess } from "../../hooks/useAccess";
 import { useSession } from "../../hooks/useSession";
@@ -15,7 +15,7 @@ interface SidebarProps {
 export function Sidebar({ open, onNavigate }: SidebarProps) {
   const { user, signOut } = useSession();
   const { can } = useAccess();
-  const items = NAV_ITEMS.filter((item) => can(item.permission) && (!item.adminOnly || user?.role === "admin"));
+  const items = NAV_ITEMS.filter((item) => !item.hidden && can(item.permission) && (!item.adminOnly || user?.role === "admin"));
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   return (
@@ -27,7 +27,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
         )}
         aria-label="Primary"
       >
-        <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
+        <Link to="/dashboard" className="flex h-16 items-center gap-3 border-b border-slate-200 px-5 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" onClick={onNavigate}>
           <span className="flex size-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <GraduationCap className="size-5" aria-hidden="true" />
           </span>
@@ -35,7 +35,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
             <span className="block truncate text-sm font-semibold text-slate-900">BrightMind</span>
             <span className="block truncate text-xs text-slate-500">Staff portal</span>
           </span>
-        </div>
+        </Link>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {items.map((item) => {

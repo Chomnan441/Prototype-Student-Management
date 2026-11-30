@@ -3,13 +3,17 @@ import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useSession } from "../hooks/useSession";
+import { useAccess } from "../hooks/useAccess";
 import { useDomain } from "../hooks/useDomain";
 import { useStudents } from "../hooks/useStudents";
 import { useToast } from "../hooks/useToast";
 import { formatStudentCode } from "../services/domain/studentCodes";
 
 export function SettingsPage() {
-  const { user } = useSession();
+  const { user, signOut } = useSession();
+  const { can } = useAccess();
+  const isAdmin = can("settings.manage");
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const { resetDemoData } = useStudents();
   const { persistenceWarning, snapshot, updateStudentCodeSettings } = useDomain();
   const { pushToast } = useToast();
@@ -33,29 +37,40 @@ export function SettingsPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Settings</h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-500">
-          Demo controls for this browser. Accounts and student records are not connected to a server.
+          This account is simulated. The browser stores a staff id, not a password.
         </p>
       </header>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Signed-in staff</h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+        <h2 className="text-base font-semibold text-slate-900">Current account</h2>
+        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Name</dt>
             <dd className="mt-1 text-sm text-slate-900">{user?.name}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Email</dt>
+            <dd className="mt-1 text-sm text-slate-900">{user?.email}</dd>
           </div>
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Role</dt>
             <dd className="mt-1 text-sm text-slate-900">{user?.role === "admin" ? "Admin" : "Staff"}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Email</dt>
-            <dd className="mt-1 text-sm text-slate-900">{user?.email}</dd>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Account status</dt>
+            <dd className="mt-1 text-sm text-slate-900">{user?.accountStatus}</dd>
           </div>
         </dl>
+        <button
+          type="button"
+          className="mt-4 inline-flex h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
+          onClick={() => setConfirmSignOut(true)}
+        >
+          Logout
+        </button>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      {isAdmin ? <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-base font-semibold text-slate-900">Student code sequence</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
           New student codes join the prefix to the next sequence. The digits are stored as configured values and are not given a meaning here.
@@ -106,7 +121,7 @@ export function SettingsPage() {
             </button>
           </div>
         </form>
-      </section>
+      </section> : null}
 
       {persistenceWarning ? (
         <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
@@ -115,11 +130,12 @@ export function SettingsPage() {
         </section>
       ) : null}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Reset Demo Data</h2>
+      {isAdmin ? <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-slate-900">Reset demo data</h2>
+        <p className="mt-1 text-sm font-medium text-amber-800">Admin only. This replaces the shared demo snapshot.</p>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          Restore the original student roster in the shared domain snapshot. Students you added or edited will be replaced.
-          The earlier student archive stays in this browser and is not deleted. Legacy session counts are not converted into hours.
+          Students, courses, classes, invoices, payments, receipts, and staff accounts created in this browser return to the original demo set together.
+          The earlier student archive stays and is not deleted. Legacy session counts are not converted into hours.
         </p>
         <button
           type="button"
@@ -128,16 +144,28 @@ export function SettingsPage() {
         >
           Reset Demo Data
         </button>
-      </section>
+      </section> : null}
 
       <ConfirmDialog
         open={confirmReset}
         title="Reset demo data"
-        description="This replaces the shared domain snapshot in this browser with the original demo roster. Added and edited students will be lost. The earlier student archive is kept."
+        description="This replaces the shared demo snapshot, including students, courses, classes, billing documents, and staff accounts created in this browser. The earlier student archive is kept."
         confirmLabel="Reset data"
         tone="danger"
         onCancel={() => setConfirmReset(false)}
         onConfirm={reset}
+      />
+      <ConfirmDialog
+        open={confirmSignOut}
+        title="Sign out"
+        description="Sign out of the BrightMind staff portal on this browser?"
+        confirmLabel="Sign out"
+        tone="danger"
+        onCancel={() => setConfirmSignOut(false)}
+        onConfirm={() => {
+          setConfirmSignOut(false);
+          signOut();
+        }}
       />
     </div>
   );

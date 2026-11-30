@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDomain } from "../hooks/useDomain";
 import { useToast } from "../hooks/useToast";
 import type { PermissionCode } from "../services/domain/access";
@@ -22,7 +23,9 @@ export function StaffAccountsPage() {
   const { snapshot, setAccountStatus, setStaffPermission } = useDomain();
   const { pushToast } = useToast();
   const [error, setError] = useState("");
-  const accounts = snapshot.staffUsers.filter((staff) => staff.deletedAt === null);
+  const [params] = useSearchParams();
+  const pendingOnly = params.get("status") === "pending";
+  const accounts = snapshot.staffUsers.filter((staff) => staff.deletedAt === null && (!pendingOnly || staff.accountStatus === "pending"));
 
   function run(action: () => void) {
     try {
@@ -50,6 +53,7 @@ export function StaffAccountsPage() {
           Approve or reject registrations, disable active staff, and grant receipt permissions. Only an active admin can
           save these changes.
         </p>
+        {pendingOnly ? <p className="mt-2 text-sm text-slate-600">Showing pending registrations.</p> : null}
       </header>
       {error ? (
         <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
@@ -67,6 +71,7 @@ export function StaffAccountsPage() {
             </tr>
           </thead>
           <tbody>
+            {accounts.length === 0 ? <tr><td className="px-4 py-8 text-slate-500" colSpan={4}>No staff accounts match this filter.</td></tr> : null}
             {accounts.map((account) => (
               <tr key={account.id} className="border-b border-slate-100 last:border-b-0">
                 <td className="px-4 py-3">

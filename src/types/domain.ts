@@ -396,6 +396,15 @@ export interface FinancialImpactFlag {
   actorId: string;
 }
 
+/**
+ * Prototype defaults for dashboard notices.
+ * The school has not confirmed these thresholds.
+ */
+export interface NotificationThresholds {
+  nearCompletionRemainingMinutes: number;
+  expiryWarningDays: number;
+}
+
 export interface SystemConfiguration {
   defaultTargetHours: TargetHours;
   availableTargetHours: TargetHours[];
@@ -403,6 +412,7 @@ export interface SystemConfiguration {
   numbering: DocumentNumbering;
   institution: InstitutionProfile;
   capacityReferences: ClassCapacityReference[];
+  notificationThresholds?: NotificationThresholds;
 }
 
 export interface DomainSnapshot {

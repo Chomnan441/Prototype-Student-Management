@@ -167,6 +167,10 @@ export function defaultSystemConfiguration(): SystemConfiguration {
       paymentInstructions: "",
       logoDataUrl: "",
     },
+    notificationThresholds: {
+      nearCompletionRemainingMinutes: 120,
+      expiryWarningDays: 30,
+    },
     capacityReferences: [
       {
         id: "CAP-PRIVATE",
@@ -573,6 +577,7 @@ export interface SystemConfigurationDraft {
   numbering: SystemConfiguration["numbering"];
   institution: SystemConfiguration["institution"];
   capacityReferences: ClassCapacityReference[];
+  notificationThresholds?: SystemConfiguration["notificationThresholds"];
 }
 
 export function saveSystemConfiguration(
@@ -608,6 +613,14 @@ export function saveSystemConfiguration(
     throw new Error("The logo must be a PNG, JPEG, GIF, or WebP image.");
   }
   if (logoDataUrl.length > 180000) throw new Error("The logo image must be 120 KB or smaller.");
+  const nearCompletionRemainingMinutes = draft.notificationThresholds?.nearCompletionRemainingMinutes ?? snapshot.systemConfiguration?.notificationThresholds?.nearCompletionRemainingMinutes ?? 120;
+  const expiryWarningDays = draft.notificationThresholds?.expiryWarningDays ?? snapshot.systemConfiguration?.notificationThresholds?.expiryWarningDays ?? 30;
+  if (!Number.isInteger(nearCompletionRemainingMinutes) || nearCompletionRemainingMinutes < 0 || nearCompletionRemainingMinutes > 100000) {
+    throw new Error("The near-completion notice must be a whole number of minutes from 0 to 100000.");
+  }
+  if (!Number.isInteger(expiryWarningDays) || expiryWarningDays < 0 || expiryWarningDays > 365) {
+    throw new Error("The expiry notice must be a whole number of days from 0 to 365.");
+  }
   const capacityReferences = draft.capacityReferences.map((row) => {
     if (row.referenceCapacity !== null && (!Number.isInteger(row.referenceCapacity) || row.referenceCapacity < 1)) {
       throw new Error("A capacity reference must be a whole number of 1 or more, or blank.");
@@ -634,6 +647,7 @@ export function saveSystemConfiguration(
       logoDataUrl,
     },
     capacityReferences,
+    notificationThresholds: { nearCompletionRemainingMinutes, expiryWarningDays },
   };
   return { ...snapshot, systemConfiguration };
 }

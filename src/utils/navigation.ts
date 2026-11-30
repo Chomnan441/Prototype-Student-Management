@@ -8,7 +8,7 @@ export function describePath(pathname: string, studentName?: string): { pageName
     return {
       pageName: "Student Management",
       crumbs: [
-        { label: "Home", to: "/students" },
+        { label: "Home", to: "/dashboard" },
         { label: "Student Management" },
       ],
     };
@@ -25,6 +25,10 @@ export function describePath(pathname: string, studentName?: string): { pageName
   }
 
   const pages: Record<string, string> = {
+    "/dashboard": "Dashboard",
+    "/login": "Sign in",
+    "/register": "Register",
+    "/pending-approval": "Waiting for approval",
     "/schedule": "Weekly Schedule",
     "/courses": "Course Management",
     "/availability": "Staff Availability",
@@ -40,7 +44,7 @@ export function describePath(pathname: string, studentName?: string): { pageName
     return {
       pageName,
       crumbs: [
-        { label: "Home", to: "/students" },
+        { label: "Home", to: "/dashboard" },
         { label: pageName },
       ],
     };
@@ -49,7 +53,7 @@ export function describePath(pathname: string, studentName?: string): { pageName
   return {
     pageName: "Page not found",
     crumbs: [
-      { label: "Home", to: "/students" },
+      { label: "Home", to: "/dashboard" },
       { label: "Page not found" },
     ],
   };

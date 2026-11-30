@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarDays,
   Clock,
+  Gauge,
   GraduationCap,
   LayoutDashboard,
   Receipt,
@@ -19,9 +20,18 @@ export interface NavItem {
   description: string;
   permission: PermissionCode;
   adminOnly?: boolean;
+  /** Kept in the list so a later phase can show it again. Hidden items are not linked. */
+  hidden?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
+  {
+    to: "/dashboard",
+    label: "Dashboard",
+    icon: Gauge,
+    description: "Today's classes, course notices, and outstanding tuition.",
+    permission: "students.view",
+  },
   {
     to: "/schedule",
     label: "Weekly Schedule",
@@ -49,6 +59,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Clock,
     description: "Staff availability will be added in a later release. Student records are available now.",
     permission: "schedules.view",
+    hidden: true,
   },
   {
     to: "/receipts",
@@ -75,8 +86,8 @@ export const NAV_ITEMS: NavItem[] = [
     to: "/settings",
     label: "Settings",
     icon: Settings,
-    description: "Demo settings for this browser.",
-    permission: "settings.manage",
+    description: "Account details for the signed-in staff member.",
+    permission: "students.view",
   },
   {
     to: "/admin",

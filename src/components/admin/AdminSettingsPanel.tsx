@@ -35,6 +35,8 @@ export function AdminSettingsPanel() {
   const [issuerTitle, setIssuerTitle] = useState(config.institution.issuerTitle);
   const [paymentInstructions, setPaymentInstructions] = useState(config.institution.paymentInstructions ?? "");
   const [logoDataUrl, setLogoDataUrl] = useState(config.institution.logoDataUrl ?? "");
+  const [nearMinutes, setNearMinutes] = useState(String(config.notificationThresholds?.nearCompletionRemainingMinutes ?? 120));
+  const [expiryDays, setExpiryDays] = useState(String(config.notificationThresholds?.expiryWarningDays ?? 30));
   const [capacities, setCapacities] = useState(config.capacityReferences.map((row) => ({ ...row, value: row.referenceCapacity === null ? "" : String(row.referenceCapacity) })));
   const [error, setError] = useState("");
 
@@ -74,6 +76,10 @@ export function AdminSettingsPanel() {
           referenceCapacity: row.value.trim() === "" ? null : Number(row.value),
           note: row.note,
         })),
+        notificationThresholds: {
+          nearCompletionRemainingMinutes: Number(nearMinutes),
+          expiryWarningDays: Number(expiryDays),
+        },
       });
       setError("");
       pushToast("System settings saved.");
@@ -177,7 +183,11 @@ export function AdminSettingsPanel() {
       </section>
       <section className={adminCard}>
         <h2 className="text-base font-semibold text-slate-900">Class capacity references</h2>
-        <p className="mt-1 text-sm text-slate-500">These numbers are optional references. They are not hard limits and do not block a class.</p>
+        <p className="mt-1 text-sm text-slate-500">These numbers are optional references. They are not hard limits and do not block a class. Near completion and expiry notices are prototype defaults.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-medium text-slate-700">Near completion, remaining minutes<input className={adminField} inputMode="numeric" value={nearMinutes} onChange={(event) => setNearMinutes(event.target.value)} /></label>
+          <label className="block text-sm font-medium text-slate-700">Expiry notice, days ahead<input className={adminField} inputMode="numeric" value={expiryDays} onChange={(event) => setExpiryDays(event.target.value)} /></label>
+        </div>
         <ul className="mt-4 space-y-3">
           {capacities.map((row) => (
             <li key={row.id} className="grid gap-2 sm:grid-cols-[8rem_8rem_1fr] sm:items-center">

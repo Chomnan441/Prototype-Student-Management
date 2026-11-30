@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDomain } from "../hooks/useDomain";
 import { useSession } from "../hooks/useSession";
 import { useToast } from "../hooks/useToast";
@@ -22,7 +23,14 @@ export function WeeklySchedulePage() {
   const { user } = useSession();
   const { can } = useAccess();
   const { pushToast } = useToast();
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(todayISO()));
+  const [params] = useSearchParams();
+  const requestedDate = params.get("date");
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(requestedDate || todayISO()));
+  const [seenDate, setSeenDate] = useState(requestedDate);
+  if (requestedDate && requestedDate !== seenDate) {
+    setSeenDate(requestedDate);
+    setWeekStart(startOfWeek(requestedDate));
+  }
   const [view, setView] = useState<"calendar" | "table">("calendar");
   const [staffId, setStaffId] = useState("all");
   const [studentId, setStudentId] = useState("all");

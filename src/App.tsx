@@ -8,6 +8,7 @@ import { NAV_ITEMS } from "./data/navigation";
 import { useAccess } from "./hooks/useAccess";
 import { useSession } from "./hooks/useSession";
 import { AccountGatePage } from "./pages/AccountGatePage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { CourseManagementPage } from "./pages/CourseManagementPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
@@ -49,10 +50,7 @@ function AdminRoute({ children }: { children: ReactNode }) {
 }
 
 function HomeRedirect() {
-  const { user } = useSession();
-  const { can } = useAccess();
-  const next = NAV_ITEMS.find((item) => can(item.permission) && (!item.adminOnly || user?.role === "admin"));
-  return <Navigate to={next?.to ?? "/students"} replace />;
+  return <Navigate to="/dashboard" replace />;
 }
 
 function AppRoutes() {
@@ -61,8 +59,19 @@ function AppRoutes() {
   if (!user) {
     return (
       <Routes>
+        <Route path="/login" element={<SignInPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="*" element={<SignInPage />} />
+        <Route path="/pending-approval" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+
+  if (user.accountStatus === "pending") {
+    return (
+      <Routes>
+        <Route path="/pending-approval" element={<AccountGatePage status="pending" />} />
+        <Route path="*" element={<Navigate to="/pending-approval" replace />} />
       </Routes>
     );
   }
@@ -71,14 +80,16 @@ function AppRoutes() {
     return <AccountGatePage status={user.accountStatus} />;
   }
 
-  const placeholders = NAV_ITEMS.filter(
-    (item) => !["/students", "/settings", "/receipts", "/staff", "/admin", "/courses", "/schedule", "/reports"].includes(item.to),
-  );
+  const availability = NAV_ITEMS.find((item) => item.to === "/availability");
 
   return (
     <Routes>
+      <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/register" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/pending-approval" element={<Navigate to="/dashboard" replace />} />
       <Route element={<DashboardLayout />}>
         <Route index element={<HomeRedirect />} />
+        <Route path="dashboard" element={<DashboardPage />} />
         <Route
           path="students"
           element={
@@ -135,14 +146,7 @@ function AppRoutes() {
             </PermissionRoute>
           }
         />
-        <Route
-          path="settings"
-          element={
-            <PermissionRoute permission="settings.manage">
-              <SettingsPage />
-            </PermissionRoute>
-          }
-        />
+        <Route path="settings" element={<SettingsPage />} />
         <Route
           path="admin"
           element={
@@ -151,17 +155,16 @@ function AppRoutes() {
             </AdminRoute>
           }
         />
-        {placeholders.map((item) => (
+        {availability ? (
           <Route
-            key={item.to}
-            path={item.to.slice(1)}
+            path="availability"
             element={
-              <PermissionRoute permission={item.permission}>
-                <PlaceholderPage title={item.label} description={item.description} />
+              <PermissionRoute permission={availability.permission}>
+                <PlaceholderPage title={availability.label} description={availability.description} />
               </PermissionRoute>
             }
           />
-        ))}
+        ) : null}
         <Route
           path="*"
           element={<PlaceholderPage title="Page not found" description="That page is not part of the staff portal." />}

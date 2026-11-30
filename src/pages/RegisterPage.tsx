@@ -75,7 +75,7 @@ export function RegisterPage() {
           </button>
         </form>
         <p className="mt-6 text-sm text-slate-600">
-          <Link to="/" className="font-medium text-indigo-700 outline-none hover:text-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <Link to="/login" className="font-medium text-indigo-700 outline-none hover:text-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-500">
             Back to sign in
           </Link>
         </p>

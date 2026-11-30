@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, SearchX, Users } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { StudentFormModal } from "../components/students/StudentFormModal";
 import { StudentSummaryCards } from "../components/students/StudentSummaryCards";
 import { StudentTable } from "../components/students/StudentTable";
@@ -28,8 +29,23 @@ export function StudentManagementPage() {
   const canCreate = can("students.create");
   const canUpdate = can("students.update");
   const canDelete = can("students.delete");
+  const [params, setParams] = useSearchParams();
+  const requestedStatus = params.get("status");
+  const urlStatus: StatusFilter = requestedStatus === "active" || requestedStatus === "inactive" ? requestedStatus : "all";
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const [status, setStatusState] = useState<StatusFilter>(urlStatus);
+  const [seenStatus, setSeenStatus] = useState(requestedStatus);
+  if (requestedStatus !== seenStatus) {
+    setSeenStatus(requestedStatus);
+    setStatusState(urlStatus);
+  }
+  function setStatus(value: StatusFilter) {
+    setStatusState(value);
+    const next = new URLSearchParams(params);
+    if (value === "all") next.delete("status");
+    else next.set("status", value);
+    setParams(next, { replace: true });
+  }
   const [sort, setSort] = useState<SortKey>("newest");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
