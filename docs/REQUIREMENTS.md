@@ -1,0 +1,49 @@
+# Requirements baseline
+
+Audit date: 30 November 2026. Source commit: `feat: add interactive student management prototype` on `main`. This document records what the prototype does today and which rules are still unconfirmed. It does not add product scope.
+
+The audit prompt named “Requirement V0.4” but did not include a V0.4 feature specification. Until that specification is supplied, the items in **Unresolved** stay open. Do not treat them as confirmed business rules.
+
+## Confirmed by the current prototype
+
+The application is an internal staff portal. There is no student login, parent login, payment gateway, or server API.
+
+Working behavior:
+
+- Simulated sign-in for two demo accounts: admin Kittisak Wongchai (`admin-1`) and staff Pimchanok Saelim (`staff-1`). The header role switcher changes between those accounts. Labels in Settings say the accounts are not connected to a server.
+- Student list for 32 fictional students (25 active, 7 inactive) with search, status filter, sort, pagination, summary counts, add, edit, and status change.
+- Student profile with Overview, Current Courses, Schedule, Attendance, and Course History tabs.
+- Student create, edit, and status changes persist in this browser under `ssms.students.v1` and survive refresh.
+- Settings can reset student records to the seed after confirmation.
+- Sidebar routes exist for Weekly Schedule, Course Management, Staff Availability, and Receipt Management. Each renders a placeholder.
+
+## Constraints for later implementation
+
+- Extend this project. Do not recreate it or replace Student Management.
+- Keep the current light dashboard, layout, and shared UI components.
+- Keep TypeScript strict. Do not add unnecessary `any`.
+- Put business logic in services and repositories, not in presentation components.
+- One shared state and repository is the source of truth. Do not give each page its own mock copy.
+- New create, update, and delete flows must persist after refresh.
+- Use synthetic data only. Do not store real student information.
+- Supabase is a later stage. Do not add it in the next implementation phase.
+- Authentication stays simulated and must be labeled as simulated.
+- Do not hardcode prices in UI components.
+- Do not add payment gateways or parent accounts.
+- Do not add unrelated features.
+- Preserve current student behavior where possible.
+- Never silently overwrite stored data during a schema change.
+- Run `npm run build` and `npm run lint` after each implementation phase.
+
+## Unresolved
+
+These are visible gaps. They are not confirmed requirements.
+
+- The contents of Requirement V0.4 were not attached to this audit.
+- Course, schedule, attendance, and course-history tabs are generated from `src/data/academicRecords.ts`. They are not stored, not editable, and do not change when a student is edited.
+- Enrollment progress is `remainingSessions`, not purchased or used hours. No client rule says which unit is correct.
+- Attendance statuses in the type model are `present`, `absent`, `late`, and `cancelled`. Whether `late` remains is unconfirmed.
+- There is no price, package, receipt, room, or staff-availability model.
+- Permission differences between admin and staff are not enforced. Both roles can manage every student.
+- Only two demo users exist. A larger staff roster is not specified here.
+- Reset Demo Data replaces `ssms.students.v1` only. Any future store needs an explicit reset decision.

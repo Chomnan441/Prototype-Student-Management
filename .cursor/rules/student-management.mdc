@@ -1,0 +1,32 @@
+---
+description: Constraints for extending the Student Management prototype
+alwaysApply: true
+---
+
+# Student Management prototype
+
+Extend this app. Do not recreate it or replace Student Management, its routes, or `ssms.students.v1`.
+
+- Keep the current light dashboard, layout, and shared UI (`DashboardLayout`, `Sidebar`, `Header`, modal, toast, badge, pagination).
+- Keep TypeScript strict. Do not add unnecessary `any`. `verbatimModuleSyntax` requires `import type` for types.
+- Put business rules in services and repositories. Components render and call those functions.
+- Use one shared store per record type. Do not create a separate mock dataset for each page.
+- New create, update, and delete flows must persist after refresh.
+- Use synthetic data only. Do not put real student information in LocalStorage.
+- Supabase and real authentication are later stages. Label the current sign-in as simulated.
+- Do not hardcode prices in components. Do not add payment gateways or parent accounts.
+- Do not add features that the current phase did not ask for.
+- Preserve existing behavior unless the phase explicitly changes it.
+- Never silently overwrite stored data. If a payload fails validation, keep it and report the failure. Do not replace it with seed data.
+- After each implementation phase, run `npm run build` and `npm run lint`.
+- If a business rule is not written down, record it as unresolved. Do not invent a confirmed rule.
+
+```ts
+// Bad: a page owns a private course list and writes localStorage itself.
+const courses = [{ name: "SAT", price: 4500 }];
+localStorage.setItem("page-courses", JSON.stringify(courses));
+
+// Good: read and write the shared repository.
+const courses = courseRepository.getAll();
+courseRepository.save(nextCourses);
+```
