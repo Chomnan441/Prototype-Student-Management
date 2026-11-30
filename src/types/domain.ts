@@ -4,8 +4,10 @@ export const TARGET_HOURS = [10, 20, 30, 40] as const;
 export type TargetHours = (typeof TARGET_HOURS)[number];
 export const DEFAULT_TARGET_HOURS: TargetHours = 20;
 
-/** Prototype labels. The client has not confirmed the course lifecycle vocabulary. */
-export type CourseLifecycleStatus = "open" | "active" | "completed" | "expired";
+/** Planned courses have not started. Closed is a manual stop and is kept during recalculation. */
+export type CourseLifecycleStatus = "planned" | "in_progress" | "completed" | "expired" | "closed";
+
+export type LearningRecordState = "finalized" | "planned";
 
 /** Prototype labels. The client has not confirmed learning-mode names. */
 export type LearningMode = "in_room" | "online";
@@ -66,6 +68,11 @@ export interface StudentCourse extends AuditFields {
   rateVersionId: string | null;
   /** Class-type price list chosen on the first learning date. Null keeps the original rate version. */
   pricingVersionId?: string | null;
+  completionDate: string | null;
+  /** Set together when an admin closes a course. Recalculation does not clear these. */
+  closedAt: string | null;
+  closedBy: string | null;
+  closeReason: string | null;
 }
 
 export interface CourseOpeningBalance extends AuditFields {
@@ -100,6 +107,10 @@ export interface LearningRecord extends AuditFields {
   attendanceStatusId: string;
   learningMode: LearningMode;
   staffUserIds: string[];
+  /** Missing means finalized when the class date is today or earlier, and planned when it is later. */
+  recordState?: LearningRecordState;
+  /** Keeps a make-up or additional record on this course during later edits. */
+  linkedCourseId?: string | null;
 }
 
 export interface CourseHourAllocation extends AuditFields {
@@ -323,6 +334,23 @@ export interface ClassCapacityReference {
   note: string;
 }
 
+/** Admin decision for an expired course that did not reach its target. This does not create an invoice. */
+export interface CourseExpiryResolution extends AuditFields {
+  id: string;
+  studentCourseId: string;
+  finalChargeSatang: number;
+  reason: string;
+}
+
+/** A recalculation changed hours on a course that already has an invoice or payment. Documents are not edited. */
+export interface FinancialImpactFlag {
+  id: string;
+  studentCourseId: string;
+  summary: string;
+  createdAt: string;
+  actorId: string;
+}
+
 export interface SystemConfiguration {
   defaultTargetHours: TargetHours;
   availableTargetHours: TargetHours[];
@@ -364,4 +392,6 @@ export interface DomainSnapshot {
   coursePricingOverrides: CoursePricingOverride[];
   recordedSessionPrices: RecordedSessionPrice[];
   systemConfiguration: SystemConfiguration;
+  courseExpiryResolutions: CourseExpiryResolution[];
+  financialImpactFlags: FinancialImpactFlag[];
 }

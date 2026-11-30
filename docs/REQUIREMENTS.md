@@ -16,7 +16,7 @@ Working behavior:
 - Student profile with Overview, Current Courses, Schedule, Attendance, and Course History tabs.
 - Student create, edit, and status changes persist in this browser under `ssms.students.v1` and survive refresh.
 - Settings can reset student records to the seed after confirmation.
-- Sidebar routes exist for Weekly Schedule, Course Management, Staff Availability, and Receipt Management. Each renders a placeholder.
+- Course Management at `/courses` lists each course for a student and subject. Main hours come from finalized Group 1 learning records and are split across sequential courses. Group 2 hours stay off the main target. Absence does not reduce main hours. A planned course has no expiry until the first countable learning date. Expiry is five calendar months after that date. An expired incomplete course asks an admin for a custom final charge and does not automatically charge the full course. Weekly Schedule and Staff Availability still render placeholders. Receipt Management is implemented.
 
 ## Constraints for later implementation
 
@@ -48,6 +48,7 @@ These are visible gaps. They are not confirmed requirements.
 - Course lifecycle names and learning-mode names used in the snapshot are prototype labels, not a confirmed vocabulary.
 - Attendance statuses in the type model are `present`, `absent`, `late`, and `cancelled`. Whether `late` remains is unconfirmed. Phase 04 keeps Present, Late, and Cancelled without assigning them a rate group. Confirmed groups are Group 1 Confirmed, Make-up class, and Extra; Group 2 Collab, Add, and Special; Group 3 Absent. The multiple-teacher price rule is configurable but unconfirmed. Class capacity numbers are references, not limits. The issuer title is not confirmed. No Check column exists in the current screens. No Substitution status is stored in the seed.
 - There is no price, package, receipt, room, or staff-availability model.
+- Phase 05 leaves these course rules unresolved. A course that reaches its target after the expiry date becomes Completed rather than staying Expired. Finalized learning after expiry is still allocated; the school has not said whether that learning should be blocked. A closed course keeps its closure record and can still receive overflow while it has room. Additional hours with no linked course attach to the first course that still has main-hour room. The custom expired-course charge is stored with the reason, actor, and date, and it is not posted to an invoice or receipt. Present, Late, and Cancelled still have no rate group, so a recalculation does not turn them into main hours. Opening balance minutes add room and are not completed learning. Course progress openings are completed hours.
 - Permission differences between admin and staff are not enforced. Both roles can manage every student.
 - Only two demo users exist. A larger staff roster is not specified here.
 - Reset Demo Data replaces `ssms.students.v1` only. Any future store needs an explicit reset decision.

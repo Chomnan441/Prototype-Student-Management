@@ -2,6 +2,7 @@ import type { Student, StudentDraft } from "../../types";
 import type { CourseProgressOpening, DomainSnapshot, StudentCourse, StudentFinanceOpening, TargetHours } from "../../types/domain";
 import { TARGET_HOURS } from "../../types/domain";
 import { addCalendarMonths, isMathOnlineName, selectPricingVersionForDate } from "./adminCatalog";
+import { refreshStoredCourses } from "./courseChain";
 import { newAudit } from "./audit";
 import { claimStudentCode, DEFAULT_STUDENT_CODE_SETTINGS } from "./studentCodes";
 import { normalizePhone } from "../../utils/format";
@@ -112,11 +113,15 @@ export function createExistingStudentRecord(
       targetHours: course.targetHours,
       firstLearningDate: course.firstLearningDate,
       expiryDate: addCalendarMonths(course.firstLearningDate, snapshot.systemConfiguration?.courseExpiryCalendarMonths ?? 5),
-      lifecycleStatus: "active",
+      lifecycleStatus: "in_progress",
       purchasedMainMinutes: course.targetHours * 60,
       purchasedAdditionalMinutes: 0,
       rateVersionId: course.rateVersionId,
       pricingVersionId: selectPricingVersionForDate(snapshot, course.firstLearningDate)?.id ?? null,
+      completionDate: null,
+      closedAt: null,
+      closedBy: null,
+      closeReason: null,
       ...newAudit(actorId),
     });
     progress.push({
@@ -149,12 +154,12 @@ export function createExistingStudentRecord(
 
   next = {
     student,
-    snapshot: {
+    snapshot: refreshStoredCourses({
       ...next.snapshot,
       studentCourses: [...next.snapshot.studentCourses, ...courses],
       courseProgressOpenings: [...next.snapshot.courseProgressOpenings, ...progress],
       studentFinanceOpenings: [...next.snapshot.studentFinanceOpenings, ...finance],
-    },
+    }).snapshot,
   };
   return next;
 }

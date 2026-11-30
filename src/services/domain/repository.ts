@@ -1,6 +1,7 @@
 import { DEMO_PERMISSIONS, DEMO_USERS, STAFF_DEFAULT_PERMISSIONS } from "../../data/staffUsers";
 import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../../types";
-import type { ClassSession, DomainSnapshot, LearningRecord, StaffPermission, StaffUserRecord, TeacherType } from "../../types/domain";
+import type { ClassSession, DomainSnapshot, LearningRecord, StaffPermission, StaffUserRecord, TargetHours, TeacherType } from "../../types/domain";
+import { TARGET_HOURS } from "../../types/domain";
 import type { KeyValueStore } from "../storage";
 import { browserStore } from "../storage";
 import {
@@ -23,6 +24,7 @@ import { newAudit, touchAudit } from "./audit";
 import { notifyDomainChanged } from "./events";
 import type { LegacyStudentRow } from "./legacyStudents";
 import { createExistingStudentRecord, createStudentRecord, type ExistingStudentExtras } from "./existingStudent";
+import { describeCourseImpact, recalculateStudentSubject, refreshStoredCourses } from "./courseChain";
 import { remapStudentIdentity } from "./studentIdentity";
 import { buildSnapshot } from "./snapshot";
 import { studentRepository } from "../studentRepository";
@@ -197,7 +199,7 @@ export const domainRepository = {
               )
             : identity.snapshot;
           const catalog = upgradeAdminCatalog(identified);
-          const snapshot = catalog.changed
+          const configured = catalog.changed
             ? withLog(
                 catalog.snapshot,
                 "migration",
@@ -207,7 +209,20 @@ export const domainRepository = {
                 "Added admin configuration. Existing rate versions, invoices, and receipts were kept.",
               )
             : catalog.snapshot;
-          if (accounts.changed || identity.changed || catalog.changed) store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(snapshot));
+          const refreshed = refreshStoredCourses(configured);
+          const snapshot = refreshed.changed
+            ? withLog(
+                refreshed.snapshot,
+                "migration",
+                "student_course",
+                "directory",
+                "course-lifecycle",
+                "Updated course start, expiry, and status from recorded hours. Legacy session counts were not used.",
+              )
+            : refreshed.snapshot;
+          if (accounts.changed || identity.changed || catalog.changed || refreshed.changed) {
+            store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(snapshot));
+          }
           return { snapshot, warning: null, canPersist: true };
         }
       } catch {
@@ -470,37 +485,159 @@ export const domainRepository = {
     assertCan(snapshot, actorId, "courses.delete");
     const course = snapshot.studentCourses.find((row) => row.id === courseId && row.deletedAt === null);
     if (!course) throw new Error("That course was not found.");
+    const impact = describeCourseImpact(snapshot, courseId);
     const at = new Date().toISOString();
+    const removed: DomainSnapshot = {
+      ...snapshot,
+      studentCourses: snapshot.studentCourses.map((row) =>
+        row.id === courseId ? { ...row, ...touchAudit(actorId, at), deletedAt: at, deletedBy: actorId } : row,
+      ),
+    };
+    return withLog(
+      recalculateStudentSubject(removed, course.studentId, course.subjectId, actorId),
+      actorId,
+      "student_course",
+      courseId,
+      "delete",
+      `Deleted course ${course.courseNumber}. ${impact}`,
+    );
+  },
+
+  createNextCourse(
+    snapshot: DomainSnapshot,
+    studentId: string,
+    subjectId: string,
+    targetHours: TargetHours,
+    actorId: string,
+  ): DomainSnapshot {
+    assertCan(snapshot, actorId, "students.create");
+    if (!snapshot.students.some((student) => student.id === studentId && student.deletedAt === null)) {
+      throw new Error("That student was not found.");
+    }
+    const subject = snapshot.subjects.find((row) => row.id === subjectId && row.deletedAt === null && row.active);
+    if (!subject) throw new Error("Choose an active subject.");
+    if (!TARGET_HOURS.includes(targetHours)) throw new Error("Target course hours must be 10, 20, 30, or 40.");
+    const siblings = snapshot.studentCourses.filter(
+      (course) => course.deletedAt === null && course.studentId === studentId && course.subjectId === subject.id,
+    );
+    const nextNumber = siblings.reduce((max, course) => Math.max(max, course.courseNumber), 0) + 1;
+    if (siblings.some((course) => course.courseNumber === nextNumber)) {
+      throw new Error("The next course already exists.");
+    }
+    const course: DomainSnapshot["studentCourses"][number] = {
+      id: crypto.randomUUID(),
+      studentId,
+      subjectId: subject.id,
+      courseNumber: nextNumber,
+      targetHours,
+      firstLearningDate: null,
+      expiryDate: null,
+      lifecycleStatus: "planned",
+      purchasedMainMinutes: targetHours * 60,
+      purchasedAdditionalMinutes: 0,
+      rateVersionId: null,
+      pricingVersionId: null,
+      completionDate: null,
+      closedAt: null,
+      closedBy: null,
+      closeReason: null,
+      ...newAudit(actorId),
+    };
+    return withLog(
+      { ...snapshot, studentCourses: [...snapshot.studentCourses, course] },
+      actorId,
+      "student_course",
+      course.id,
+      "create-next",
+      `Created planned ${subject.name} course ${nextNumber}.`,
+    );
+  },
+
+  updatePlannedCourse(snapshot: DomainSnapshot, courseId: string, targetHours: TargetHours, actorId: string): DomainSnapshot {
+    assertCan(snapshot, actorId, "students.create");
+    const course = snapshot.studentCourses.find((row) => row.id === courseId && row.deletedAt === null);
+    if (!course) throw new Error("That course was not found.");
+    if (course.lifecycleStatus !== "planned" || course.firstLearningDate) {
+      throw new Error("Only a planned course can be edited here.");
+    }
+    if (!TARGET_HOURS.includes(targetHours)) throw new Error("Target course hours must be 10, 20, 30, or 40.");
     return withLog(
       {
         ...snapshot,
         studentCourses: snapshot.studentCourses.map((row) =>
-          row.id === courseId ? { ...row, ...touchAudit(actorId, at), deletedAt: at, deletedBy: actorId } : row,
+          row.id === courseId
+            ? { ...row, targetHours, purchasedMainMinutes: targetHours * 60, ...touchAudit(actorId) }
+            : row,
         ),
       },
       actorId,
       "student_course",
       courseId,
-      "delete",
-      `Deleted course ${courseId}.`,
+      "update-planned",
+      `Updated planned course ${course.courseNumber} to ${targetHours} hours.`,
+    );
+  },
+
+  resolveExpiredCourse(
+    snapshot: DomainSnapshot,
+    courseId: string,
+    finalChargeSatang: number,
+    reason: string,
+    actorId: string,
+  ): DomainSnapshot {
+    assertAdmin(snapshot, actorId);
+    const course = snapshot.studentCourses.find((row) => row.id === courseId && row.deletedAt === null);
+    if (!course || course.lifecycleStatus !== "expired") throw new Error("That course is not expired.");
+    const note = reason.trim();
+    if (note.length < 2) throw new Error("Enter the reason for the final charge.");
+    if (!Number.isInteger(finalChargeSatang) || finalChargeSatang < 0) {
+      throw new Error("The final charge must be a whole number of satang and cannot be negative.");
+    }
+    const at = new Date().toISOString();
+    return withLog(
+      {
+        ...snapshot,
+        courseExpiryResolutions: [
+          ...(snapshot.courseExpiryResolutions ?? []),
+          {
+            id: crypto.randomUUID(),
+            studentCourseId: courseId,
+            finalChargeSatang,
+            reason: note,
+            ...newAudit(actorId, at),
+          },
+        ],
+      },
+      actorId,
+      "course_expiry_resolution",
+      courseId,
+      "resolve",
+      "Recorded a custom final charge. Learned hours and issued documents were not changed.",
     );
   },
 
   updateLearningRecord(
     snapshot: DomainSnapshot,
     recordId: string,
-    patch: Partial<Pick<LearningRecord, "subjectId" | "startTime" | "endTime" | "durationMinutes" | "attendanceStatusId" | "learningMode">>,
+    patch: Partial<Pick<LearningRecord, "subjectId" | "startTime" | "endTime" | "durationMinutes" | "attendanceStatusId" | "learningMode" | "recordState" | "linkedCourseId">>,
     actorId: string,
   ): DomainSnapshot {
     const record = snapshot.learningRecords.find((row) => row.id === recordId && row.deletedAt === null);
     if (!record) throw new Error("That learning record was not found.");
     assertCanEditLearningRecord(snapshot, actorId, record);
-    return {
+    const classStudent = snapshot.classStudents.find((row) => row.id === record.classStudentId && row.deletedAt === null);
+    let next: DomainSnapshot = {
       ...snapshot,
       learningRecords: snapshot.learningRecords.map((row) =>
         row.id === recordId ? { ...row, ...patch, staffUserIds: row.staffUserIds, ...touchAudit(actorId) } : row,
       ),
     };
+    if (!classStudent) return next;
+    const subjects = new Set([record.subjectId, patch.subjectId ?? record.subjectId]);
+    for (const subjectId of subjects) {
+      next = recalculateStudentSubject(next, classStudent.studentId, subjectId, actorId);
+    }
+    return next;
   },
 
   updateClassSession(

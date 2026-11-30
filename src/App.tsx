@@ -8,6 +8,7 @@ import { NAV_ITEMS } from "./data/navigation";
 import { useAccess } from "./hooks/useAccess";
 import { useSession } from "./hooks/useSession";
 import { AccountGatePage } from "./pages/AccountGatePage";
+import { CourseManagementPage } from "./pages/CourseManagementPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { ReceiptsPage } from "./pages/ReceiptsPage";
@@ -69,7 +70,7 @@ function AppRoutes() {
   }
 
   const placeholders = NAV_ITEMS.filter(
-    (item) => !["/students", "/settings", "/receipts", "/staff", "/admin"].includes(item.to),
+    (item) => !["/students", "/settings", "/receipts", "/staff", "/admin", "/courses"].includes(item.to),
   );
 
   return (
@@ -89,6 +90,14 @@ function AppRoutes() {
           element={
             <PermissionRoute permission="students.view">
               <StudentProfilePage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="courses"
+          element={
+            <PermissionRoute permission="students.view">
+              <CourseManagementPage />
             </PermissionRoute>
           }
         />

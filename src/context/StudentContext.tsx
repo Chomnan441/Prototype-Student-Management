@@ -7,7 +7,7 @@ import { selectDeletedStudents, selectStudent, selectVisibleStudents } from "../
 import type { AttendanceDraft, DiscountDraft, PricingVersionDraft, SystemConfigurationDraft } from "../services/domain/adminCatalog";
 import type { PermissionCode } from "../services/domain/access";
 import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../types";
-import type { DomainSnapshot, StaffUserRecord, StudentCodeSettings, TeacherType } from "../types/domain";
+import type { DomainSnapshot, StaffUserRecord, StudentCodeSettings, TargetHours, TeacherType } from "../types/domain";
 
 interface DomainContextValue {
   snapshot: DomainSnapshot;
@@ -19,6 +19,10 @@ interface DomainContextValue {
   updateStudent: (draft: StudentDraft) => void;
   setStudentStatus: (id: string, status: StudentStatus) => void;
   deleteStudent: (id: string) => void;
+  createNextCourse: (studentId: string, subjectId: string, targetHours: TargetHours) => void;
+  updatePlannedCourse: (courseId: string, targetHours: TargetHours) => void;
+  resolveExpiredCourse: (courseId: string, finalChargeSatang: number, reason: string) => void;
+  deleteCourse: (courseId: string) => void;
   restoreStudent: (id: string) => void;
   updateStudentCodeSettings: (settings: StudentCodeSettings) => void;
   registerStaff: (input: { name: string; email: string }) => StaffUserRecord;
@@ -75,6 +79,18 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       },
       deleteStudent: (id) => {
         commit(domainRepository.deleteStudent(loaded.snapshot, id, actorId));
+      },
+      createNextCourse: (studentId, subjectId, targetHours) => {
+        commit(domainRepository.createNextCourse(loaded.snapshot, studentId, subjectId, targetHours, actorId));
+      },
+      updatePlannedCourse: (courseId, targetHours) => {
+        commit(domainRepository.updatePlannedCourse(loaded.snapshot, courseId, targetHours, actorId));
+      },
+      resolveExpiredCourse: (courseId, finalChargeSatang, reason) => {
+        commit(domainRepository.resolveExpiredCourse(loaded.snapshot, courseId, finalChargeSatang, reason, actorId));
+      },
+      deleteCourse: (courseId) => {
+        commit(domainRepository.deleteCourse(loaded.snapshot, courseId, actorId));
       },
       restoreStudent: (id) => {
         commit(domainRepository.restoreStudent(loaded.snapshot, id, actorId));

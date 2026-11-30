@@ -96,7 +96,13 @@ The same domain snapshot holds the new configuration. An older snapshot is upgra
 
 A new pricing version is appended. Courses choose the version whose `effectiveFrom` is on or before the first learning date. A Pri. G. override stores a future start date and does not change `recordedSessionPrices`. Group 3 quotes as zero. Online and On-site are not price dimensions. Sample amounts live in `adminCatalog.ts` and are labeled as demonstration rates.
 
-`systemConfiguration` stores course lengths, the five-calendar-month expiry, invoice and receipt sequences, the institution, and capacity references. Capacity is not enforced. New existing-student courses receive an expiry and a pricing version from these settings. Older courses keep the dates they already have.
+`systemConfiguration` stores course lengths, the five-calendar-month expiry, invoice and receipt sequences, the institution, and capacity references. Capacity is not enforced. New existing-student courses receive an expiry and a pricing version from these settings. Phase 05 then derives an older course's expiry from its first countable learning date.
+
+## Phase 05 course hours
+
+`/courses` reads the shared snapshot. `allocateCourseHours` is a pure function: integer minutes, one pass per learning record, and explicit `CourseHourAllocation` rows when a record crosses a course boundary. `recalculateStudentSubject` runs that function for one student and one canonical subject. Loading a snapshot only refreshes start, expiry, completion, and lifecycle from allocations that are already stored. It does not reallocate the seed records, because Present has no confirmed rate group.
+
+Math Online is resolved to the subject named Math. Math Adv. stays a different subject. The first countable main-hour date sets the course start. Expiry is `courseExpiryCalendarMonths` after that date, and the expiry date itself is still valid. A planned course stores no expiry. Manual closure, `rateVersionId`, and pricing overrides are copied through a recalculation. If completed main minutes change and the course already has an invoice item or payment allocation, a `FinancialImpactFlag` is appended. Invoice, payment, and receipt rows are not edited.
 
 ## Reuse before adding UI
 

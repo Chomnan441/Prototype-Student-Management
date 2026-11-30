@@ -39,7 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
     to: "/courses",
     label: "Course Management",
     icon: BookOpen,
-    description: "Course setup will be added in a later release. Student records are available now.",
+    description: "Course hours, progress, and expiry for each student and subject.",
     permission: "students.view",
   },
   {

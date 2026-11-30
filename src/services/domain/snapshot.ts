@@ -6,6 +6,7 @@ import type { DomainSnapshot, StudentCourse } from "../../types/domain";
 import { newAudit } from "./audit";
 import type { LegacyStudentRow } from "./legacyStudents";
 import { attendanceStatus, defaultSystemConfiguration, samplePricingVersion } from "./adminCatalog";
+import { refreshStoredCourses } from "./courseChain";
 import { canonicalStudentId, DEFAULT_STUDENT_CODE_SETTINGS, legacyStudentCode, legacyStudentUuid } from "./studentCodes";
 
 const MIGRATION_ACTOR = "migration";
@@ -35,8 +36,17 @@ function upgradeStudent(row: LegacyStudentRow): Student {
   };
 }
 
-function course(partial: Omit<StudentCourse, keyof ReturnType<typeof newAudit>>): StudentCourse {
-  return { ...partial, ...newAudit(MIGRATION_ACTOR, "2026-11-01T02:00:00.000Z") };
+function course(
+  partial: Omit<StudentCourse, keyof ReturnType<typeof newAudit> | "completionDate" | "closedAt" | "closedBy" | "closeReason">,
+): StudentCourse {
+  return {
+    ...partial,
+    completionDate: null,
+    closedAt: null,
+    closedBy: null,
+    closeReason: null,
+    ...newAudit(MIGRATION_ACTOR, "2026-11-01T02:00:00.000Z"),
+  };
 }
 
 /**
@@ -56,7 +66,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     targetHours: 20,
     firstLearningDate: "2025-06-02",
     expiryDate: "2026-06-01",
-    lifecycleStatus: "active",
+    lifecycleStatus: "in_progress",
     purchasedMainMinutes: hoursToMinutes(20),
     purchasedAdditionalMinutes: hoursToMinutes(2),
     rateVersionId: "RATE-MATH-2026",
@@ -69,7 +79,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     targetHours: 10,
     firstLearningDate: null,
     expiryDate: "2026-12-01",
-    lifecycleStatus: "open",
+    lifecycleStatus: "planned",
     purchasedMainMinutes: hoursToMinutes(10),
     purchasedAdditionalMinutes: 0,
     rateVersionId: "RATE-MATH-2026",
@@ -82,13 +92,13 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     targetHours: 20,
     firstLearningDate: "2025-01-10",
     expiryDate: "2026-01-09",
-    lifecycleStatus: "active",
+    lifecycleStatus: "in_progress",
     purchasedMainMinutes: hoursToMinutes(20),
     purchasedAdditionalMinutes: 0,
     rateVersionId: "RATE-ENG-2026",
   });
 
-  return {
+  return refreshStoredCourses({
     version: 1,
     students,
     staffUsers: DEMO_USERS.map((user) => ({
@@ -195,6 +205,14 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
         studentCourseId: mathCourse1.id,
         hourKind: "additional",
         minutes: 30,
+        ...audit,
+      },
+      {
+        id: "ALLOC-4",
+        learningRecordId: "LR-DEMO-3",
+        studentCourseId: englishCourse.id,
+        hourKind: "main",
+        minutes: 60,
         ...audit,
       },
     ],
@@ -305,5 +323,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     coursePricingOverrides: [],
     recordedSessionPrices: [],
     systemConfiguration: defaultSystemConfiguration(),
-  };
+    courseExpiryResolutions: [],
+    financialImpactFlags: [],
+  }).snapshot;
 }

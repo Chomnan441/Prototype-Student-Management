@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu as MenuIcon, Settings } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { DEMO_SWITCH_IDS, DEMO_USERS } from "../../data/staffUsers";
 import { useAccess } from "../../hooks/useAccess";
+import { useDomain } from "../../hooks/useDomain";
 import { useSession } from "../../hooks/useSession";
 import { useStudents } from "../../hooks/useStudents";
 import { avatarClass, displayName, initials } from "../../utils/format";
@@ -58,7 +59,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const { user, switchDemoAccount, signOut } = useSession();
   const { can } = useAccess();
   const { getStudent } = useStudents();
-  const [notices, setNotices] = useState(INITIAL_NOTICES);
+  const { snapshot } = useDomain();
+  const [storedNotices, setNotices] = useState(INITIAL_NOTICES);
   const [noticesOpen, setNoticesOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -68,6 +70,29 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const student = params.id ? getStudent(params.id) : undefined;
   const studentName = student ? displayName(student.nickname, student.firstName) : undefined;
   const { pageName, crumbs } = describePath(location.pathname, studentName);
+  const notices = useMemo(() => {
+    if (user?.role !== "admin" || user.accountStatus !== "active") return storedNotices;
+    const expired = snapshot.studentCourses.filter((course) => {
+      if (course.deletedAt !== null || course.lifecycleStatus !== "expired") return false;
+      return !(snapshot.courseExpiryResolutions ?? []).some((row) => row.deletedAt === null && row.studentCourseId === course.id);
+    });
+    return [
+      ...expired.map((course) => {
+        const student = snapshot.students.find((row) => row.id === course.studentId);
+        const subject = snapshot.subjects.find((row) => row.id === course.subjectId);
+        const name = student ? displayName(student.nickname, student.firstName) : "A student";
+        return {
+          id: `expired-${course.id}`,
+          title: "Expired course",
+          body: `${name} · ${subject?.name ?? "Subject"} course ${course.courseNumber} needs a custom final charge. Learned hours were kept.`,
+          time: "Now",
+          unread: true,
+          to: "/courses",
+        };
+      }),
+      ...storedNotices,
+    ];
+  }, [snapshot, storedNotices, user]);
   const unreadCount = notices.filter((notice) => notice.unread).length;
 
   useEffect(() => {
