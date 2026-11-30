@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Receipt } from "lucide-react";
+import { PdfButtons } from "../components/documents/PdfButtons";
+import { InvoicePdf, ReceiptPdf } from "../components/documents/PdfDocuments";
 import { EmptyState } from "../components/ui/EmptyState";
 import { useAccess } from "../hooks/useAccess";
 import { useDomain } from "../hooks/useDomain";
@@ -12,13 +14,12 @@ import {
   parseBahtToSatang,
   previewInvoice,
   receiptDiscrepancy,
-  receiptDocumentLines,
   selectAvailablePrepaidSatang,
   selectBillingOverview,
   selectInvoiceOutstandingSatang,
   selectStudentCoursesMoney,
 } from "../services/domain/billing";
-import { downloadPdf } from "../services/documents/simplePdf";
+import { buildInvoiceDocument, buildReceiptDocument } from "../services/documents/documentModels";
 import type { Receipt as ReceiptRecord } from "../types/domain";
 import { cn } from "../utils/cn";
 import { displayName, formatDate, formatSatang, todayISO } from "../utils/format";
@@ -298,7 +299,8 @@ function InvoiceTable({ snapshot, invoices }: { snapshot: ReturnType<typeof useD
             <th className="py-2 pr-4 font-medium" scope="col">Number</th>
             <th className="py-2 pr-4 font-medium" scope="col">Student</th>
             <th className="py-2 pr-4 font-medium" scope="col">Date</th>
-            <th className="py-2 font-medium" scope="col">Total</th>
+            <th className="py-2 pr-4 font-medium" scope="col">Total</th>
+            <th className="py-2 font-medium" scope="col">PDF</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -310,7 +312,8 @@ function InvoiceTable({ snapshot, invoices }: { snapshot: ReturnType<typeof useD
                 <td className="py-3 pr-4 font-medium text-slate-900">{invoice.documentNumber ?? invoice.id}</td>
                 <td className="py-3 pr-4">{invoice.studentNameSnapshot || (student ? displayName(student.nickname, student.firstName) : "Student")}</td>
                 <td className="py-3 pr-4">{formatDate(invoice.issuedAt.slice(0, 10))}</td>
-                <td className="py-3">{formatSatang(total)} THB</td>
+                <td className="py-3 pr-4">{formatSatang(total)} THB</td>
+                <td className="py-3"><InvoicePdfButton snapshot={snapshot} invoiceId={invoice.id} /></td>
               </tr>
             );
           })}
@@ -517,7 +520,7 @@ function ReceiptCard({
       {cancelled ? <p className="mt-2 text-sm text-rose-700">Cancelled. {receipt.cancellationReason} The payment was not refunded.</p> : null}
       {warning ? <p className="mt-2 text-sm text-amber-800">{warning}</p> : null}
       <div className="mt-3">
-        <button type="button" className={BUTTON} onClick={() => downloadPdf(`${receipt.receiptCode}.pdf`, receipt.receiptCode, receiptDocumentLines(snapshot, receipt))}>Download original</button>
+        <ReceiptPdfButton snapshot={snapshot} receiptId={receipt.id} />
         {canCancel && !cancelled ? (
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <label className="flex min-w-56 flex-1 flex-col text-sm text-slate-700">Reason
@@ -530,6 +533,18 @@ function ReceiptCard({
       </div>
     </li>
   );
+}
+
+function InvoicePdfButton({ snapshot, invoiceId }: { snapshot: ReturnType<typeof useDomain>["snapshot"]; invoiceId: string }) {
+  const model = buildInvoiceDocument(snapshot, invoiceId);
+  if (!model) return null;
+  return <PdfButtons filename={`${model.number}.pdf`} title={model.number} document={<InvoicePdf model={model} />} downloadLabel="Download" compact />;
+}
+
+function ReceiptPdfButton({ snapshot, receiptId }: { snapshot: ReturnType<typeof useDomain>["snapshot"]; receiptId: string }) {
+  const model = buildReceiptDocument(snapshot, receiptId);
+  if (!model) return null;
+  return <PdfButtons filename={`${model.number}.pdf`} title={model.number} document={<ReceiptPdf model={model} />} downloadLabel="Download original" />;
 }
 
 function statusLabel(status: string): string {

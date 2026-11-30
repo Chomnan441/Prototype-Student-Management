@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
+import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 import type { KeyboardEvent } from "react";
-import { CalendarDays, ClipboardList, FileText, GraduationCap, History, Receipt, UserRound } from "lucide-react";
+import { CalendarDays, ClipboardList, GraduationCap, History, Receipt, UserRound } from "lucide-react";
+import { PdfButtons } from "../documents/PdfButtons";
+import { InvoicePdf, LearningReportPdf, ReceiptPdf, WeeklySchedulePdf } from "../documents/PdfDocuments";
 import { useDomain } from "../../hooks/useDomain";
-import { downloadPdf } from "../../services/documents/simplePdf";
+import { buildInvoiceDocument, buildLearningReport, buildReceiptDocument, buildWeeklyScheduleDocument } from "../../services/documents/documentModels";
 import { selectStudentProfile, type ProfileCourse, type ProfileLearningRow, type StudentProfileView } from "../../services/domain/studentProfile";
+import { startOfWeek } from "../../services/domain/schedule";
 import type { Student } from "../../types";
 import { cn } from "../../utils/cn";
-import { displayName, displayValue, formatDate, formatSatang } from "../../utils/format";
+import { displayValue, formatDate, formatSatang, todayISO } from "../../utils/format";
 import { EmptyState } from "../ui/EmptyState";
 
 type TabId = "overview" | "courses" | "schedule" | "learning" | "history" | "billing" | "documents";
@@ -188,14 +192,13 @@ function CourseCard({ item }: { item: ProfileCourse }) {
 }
 
 function SchedulePanel({ profile, allowed }: { profile: StudentProfileView; allowed: boolean }) {
+  const { snapshot } = useDomain();
+  const schedule = buildWeeklyScheduleDocument(snapshot, profile.student.id, startOfWeek(todayISO()));
   if (!allowed) return <EmptyState icon={CalendarDays} title="Schedule is hidden" description="This account cannot view schedules." />;
-  if (profile.upcoming.length === 0) return <EmptyState icon={CalendarDays} title="No upcoming classes" description="Future classes from the weekly schedule will appear here." />;
   return (
     <div className="space-y-3">
-      <div className="flex justify-end">
-        <button type="button" className="h-10 rounded-lg border border-slate-300 px-3 text-sm font-medium" onClick={() => downloadPdf(`${profile.student.studentCode}-schedule.pdf`, "Weekly schedule", scheduleLines(profile))}>Weekly Schedule PDF</button>
-      </div>
-      <SessionList rows={profile.upcoming} />
+      {schedule ? <div className="flex justify-end"><PdfButtons filename={`${profile.student.studentCode}-schedule.pdf`} title="Weekly schedule" document={<WeeklySchedulePdf model={schedule} />} downloadLabel="Download PDF" /></div> : null}
+      {profile.upcoming.length === 0 ? <EmptyState icon={CalendarDays} title="No upcoming classes" description="Future classes from the weekly schedule will appear here." /> : <SessionList rows={profile.upcoming} />}
     </div>
   );
 }
@@ -340,23 +343,35 @@ function BillingPanel({
 }
 
 function DocumentsPanel({ profile, canSchedule, canFinance }: { profile: StudentProfileView; canSchedule: boolean; canFinance: boolean }) {
-  const name = displayName(profile.student.nickname, profile.student.firstName);
+  const { snapshot } = useDomain();
+  const schedule = canSchedule ? buildWeeklyScheduleDocument(snapshot, profile.student.id, startOfWeek(todayISO())) : null;
+  const learning = buildLearningReport(snapshot, profile.student.id);
+  const invoices = canFinance ? snapshot.invoices.filter((invoice) => invoice.deletedAt === null && invoice.studentId === profile.student.id) : [];
+  const receiptIds = new Set(profile.receipts.map((receipt) => receipt.id));
+  const receipts = canFinance ? snapshot.receipts.filter((receipt) => receipt.deletedAt === null && receiptIds.has(receipt.id)) : [];
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      <li><DocumentButton label="Weekly Schedule PDF" disabled={!canSchedule} onClick={() => downloadPdf(`${profile.student.studentCode}-schedule.pdf`, `${name} schedule`, scheduleLines(profile))} /></li>
-      <li><DocumentButton label="Learning Report PDF" onClick={() => downloadPdf(`${profile.student.studentCode}-learning.pdf`, `${name} learning report`, profile.learning.map((row) => `${row.date} ${row.startTime}-${row.endTime} ${row.subjectName} ${row.statusLabel} ${hours(row.durationMinutes)} main ${hours(row.mainMinutes)}`))} /></li>
-      <li><DocumentButton label="Invoice PDF" disabled={!canFinance} onClick={() => downloadPdf(`${profile.student.studentCode}-invoices.pdf`, `${name} invoices`, profile.invoices.map((invoice) => `${invoice.issuedAt.slice(0, 10)} ${formatSatang(invoice.totalSatang)} THB ${invoice.descriptions}`))} /></li>
-      <li><DocumentButton label="Receipt history PDF" disabled={!canFinance} onClick={() => downloadPdf(`${profile.student.studentCode}-receipts.pdf`, `${name} receipts`, profile.receipts.map((receipt) => `${receipt.code} ${receipt.issuedAt.slice(0, 10)} ${formatSatang(receipt.amountSatang)} THB ${receipt.summary}`))} /></li>
-    </ul>
+    <div className="space-y-4">
+      {schedule ? <DocumentRow label={`Weekly schedule · ${schedule.week}`} filename={`${profile.student.studentCode}-schedule.pdf`} title="Weekly schedule" document={<WeeklySchedulePdf model={schedule} />} /> : <p className="text-sm text-slate-500">The weekly schedule PDF needs schedule permission.</p>}
+      {learning ? <DocumentRow label="Learning report" filename={`${profile.student.studentCode}-learning.pdf`} title="Learning report" document={<LearningReportPdf model={learning} />} /> : null}
+      {canFinance ? invoices.map((invoice) => {
+        const model = buildInvoiceDocument(snapshot, invoice.id);
+        return model ? <DocumentRow key={invoice.id} label={`Invoice ${model.number}`} filename={`${model.number}.pdf`} title={model.number} document={<InvoicePdf model={model} />} /> : null;
+      }) : <p className="text-sm text-slate-500">Invoices and receipts need finance permission.</p>}
+      {canFinance && invoices.length === 0 ? <p className="text-sm text-slate-500">No invoices.</p> : null}
+      {receipts.map((receipt) => {
+        const model = buildReceiptDocument(snapshot, receipt.id);
+        return model ? <DocumentRow key={receipt.id} label={`Receipt ${model.number}${receipt.cancelledAt ? " · Cancelled" : ""}`} filename={`${model.number}.pdf`} title={model.number} document={<ReceiptPdf model={model} />} /> : null;
+      })}
+    </div>
   );
 }
 
-function DocumentButton({ label, onClick, disabled = false }: { label: string; onClick: () => void; disabled?: boolean }) {
+function DocumentRow({ label, filename, title, document }: { label: string; filename: string; title: string; document: ReactElement }) {
   return (
-    <button type="button" className="flex h-16 w-full items-center gap-3 rounded-xl border border-slate-200 px-4 text-left text-sm font-medium text-slate-800 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:text-slate-400" disabled={disabled} onClick={onClick}>
-      <FileText className="size-4" aria-hidden="true" />
-      {label}
-    </button>
+    <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
+      <h2 className="text-sm font-medium text-slate-800">{label}</h2>
+      <PdfButtons filename={filename} title={title} document={document} />
+    </article>
   );
 }
 
@@ -399,9 +414,4 @@ function unique(options: { value: string; label: string }[]): { value: string; l
     seen.add(option.value);
     return true;
   });
-}
-
-function scheduleLines(profile: StudentProfileView): string[] {
-  if (profile.upcoming.length === 0) return ["No upcoming classes."];
-  return profile.upcoming.map((row) => `${row.date} ${row.startTime}-${row.endTime} ${row.subjectName} ${row.teacherNames} ${row.learningMode} Classmates: ${row.classmates}`);
 }

@@ -112,7 +112,7 @@ Overlap between staff or students is returned as a warning. Capacity figures sta
 
 ## Phase 07 student profile
 
-`/students/:id` reads the same snapshot through `selectStudentProfile`. Current courses are planned and in progress. Course history is completed, closed, and expired. Upcoming sessions are class records on or after today. Learning history, invoices, payments, receipts, and discrepancy warnings come from those stored rows. The profile does not read legacy enrollments or remaining sessions. A schedule edit updates this page because both screens use the domain snapshot. PDF downloads are text documents built in the browser. Receipt, payment, and cancellation buttons only call the existing permission check. A full receipt form is still not built. Additional fees use recorded session prices only. Hours with no recorded price stay “Not recorded”. Discounts are not applied on this page.
+`/students/:id` reads the same snapshot through `selectStudentProfile`. Current courses are planned and in progress. Course history is completed, closed, and expired. Upcoming sessions are class records on or after today. Learning history, invoices, payments, receipts, and discrepancy warnings come from those stored rows. The profile does not read legacy enrollments or remaining sessions. A schedule edit updates this page because both screens use the domain snapshot. PDF downloads use the Phase 09 templates. Receipt, payment, and cancellation buttons open the billing page. Additional fees use recorded session prices only. Hours with no recorded price stay “Not recorded”. Discounts are not applied on this page.
 
 ## Phase 08 billing
 
@@ -121,6 +121,20 @@ Overlap between staff or students is returned as a warning. Capacity figures sta
 Payments record money received outside the app. Allocations are separate rows. Unallocated money is prepaid credit. Credit is spent only when a later allocation says so. An unknown opening balance is not spendable. A receipt is issued for a received payment, stores the amount, recipient, institution, and allocation text, and can be downloaded again. Cancellation keeps the payment and the receipt number. A replacement uses a new number and the same payment. Cancellation is not a refund.
 
 Invoice creation is limited to an active admin because there is no separate invoice permission. Payment recording and receipt cancellation stay on their own permissions.
+
+## Phase 09 documents
+
+The project had no PDF dependency. The earlier text PDF used Helvetica and replaced Thai characters. `@react-pdf/renderer` now builds the files in the browser. Sarabun is registered locally so Thai and English use the same family, and hyphenation is disabled so Thai words are not split. The client has not supplied a final template, so every document is A4 with a 32-point margin, the institution name, an optional saved logo, and a page number. A report with more than eight columns uses A4 landscape.
+
+`/reports` reads the same snapshot. Blank dates mean all dates. Learning, attendance, and online/on-site rows follow class dates. Course rows use stored progress. Outstanding amounts stay current and are hidden without `finance.view`. An unknown prepaid opening is not treated as spendable credit.
+
+Parent-facing status labels are proposed, not confirmed: Attended, Make-up class, Extra class, Collaboration, Additional class, Special class, and Absent. Present, Late, Cancelled, and any later status without one of those labels are omitted from the learning report. They can still appear on the staff attendance report under the configured label. The learning report does not include tuition, notes, classmates, audit history, or rate-group identifiers.
+
+The weekly schedule PDF is one student and one week. The profile uses the week that contains today. Hours are that student's learning-record durations. Classmates are not printed. The staff calendar still shows them.
+
+An invoice PDF uses the stored item amounts, not a new price calculation. Payments and credits are the stored allocations for the courses on that invoice. Those allocations belong to the course, so how to divide one course balance across two invoices is unresolved. Payment instructions and the logo appear only after an admin saves them.
+
+A receipt PDF reads the stored receipt number, date, amount, recipient, institution, and allocation snapshot. Re-downloading it does not read current rates. If the snapshot has no allocation JSON, the stored summary is printed and current allocations are not rebuilt. A replacement names the original receipt number. The signature area is a blank line because no signature image is stored. The current logo can change the header because a receipt does not store an image. Cancelling a receipt still does not refund the payment.
 
 ## Reuse before adding UI
 

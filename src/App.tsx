@@ -12,6 +12,7 @@ import { CourseManagementPage } from "./pages/CourseManagementPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { BillingPage } from "./pages/BillingPage";
+import { ReportsPage } from "./pages/ReportsPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignInPage } from "./pages/SignInPage";
@@ -71,7 +72,7 @@ function AppRoutes() {
   }
 
   const placeholders = NAV_ITEMS.filter(
-    (item) => !["/students", "/settings", "/receipts", "/staff", "/admin", "/courses", "/schedule"].includes(item.to),
+    (item) => !["/students", "/settings", "/receipts", "/staff", "/admin", "/courses", "/schedule", "/reports"].includes(item.to),
   );
 
   return (
@@ -115,6 +116,14 @@ function AppRoutes() {
           element={
             <PermissionRoute permission="finance.view">
               <BillingPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <PermissionRoute permission="students.view">
+              <ReportsPage />
             </PermissionRoute>
           }
         />

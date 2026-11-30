@@ -3,7 +3,10 @@ import { useDomain } from "../hooks/useDomain";
 import { useSession } from "../hooks/useSession";
 import { useToast } from "../hooks/useToast";
 import { useAccess } from "../hooks/useAccess";
+import { PdfButtons } from "../components/documents/PdfButtons";
+import { WeeklySchedulePdf } from "../components/documents/PdfDocuments";
 import { ClassFormModal } from "../components/schedule/ClassFormModal";
+import { buildWeeklyScheduleDocument } from "../services/documents/documentModels";
 import { billingDiscrepancy, startOfWeek, type ClassDraft } from "../services/domain/schedule";
 import type { ClassSession, ClassTypeCode, LearningMode, LearningRecord } from "../types/domain";
 import { addDays, displayName, formatDate, todayISO } from "../utils/format";
@@ -142,6 +145,7 @@ export function WeeklySchedulePage() {
             Copy previous week
           </button>
         ) : null}
+        <ScheduleDownload snapshot={snapshot} studentId={studentId} weekStart={weekStart} subjectId={subjectId} staffId={staffId} classType={classType} mode={mode} statusId={statusId} />
       </div>
 
       {view === "calendar" ? (
@@ -263,6 +267,31 @@ export function WeeklySchedulePage() {
       ) : null}
     </div>
   );
+}
+
+function ScheduleDownload({
+  snapshot,
+  studentId,
+  weekStart,
+  subjectId,
+  staffId,
+  classType,
+  mode,
+  statusId,
+}: {
+  snapshot: ReturnType<typeof useDomain>["snapshot"];
+  studentId: string;
+  weekStart: string;
+  subjectId: string;
+  staffId: string;
+  classType: string;
+  mode: string;
+  statusId: string;
+}) {
+  if (studentId === "all") return <p className="self-center text-sm text-slate-500">Choose one student to download that week's schedule.</p>;
+  const model = buildWeeklyScheduleDocument(snapshot, studentId, weekStart, { subjectId, staffId, classType, mode, statusId });
+  if (!model) return null;
+  return <PdfButtons filename={`${model.studentCode}-week.pdf`} title="Weekly schedule" document={<WeeklySchedulePdf model={model} />} downloadLabel="Download PDF" />;
 }
 
 function Filter({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) {

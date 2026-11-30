@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   BookOpen,
   CalendarDays,
   Clock,
@@ -55,6 +56,13 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Receipt,
     description: "Invoices, payments received outside the app, and receipts.",
     permission: "finance.view",
+  },
+  {
+    to: "/reports",
+    label: "Reports",
+    icon: BarChart3,
+    description: "Learning, course, attendance, mode, and outstanding summaries.",
+    permission: "students.view",
   },
   {
     to: "/staff",

@@ -164,6 +164,8 @@ export function defaultSystemConfiguration(): SystemConfiguration {
       name: "BrightMind Academy",
       issuerName: "Kittisak Wongchai",
       issuerTitle: "",
+      paymentInstructions: "",
+      logoDataUrl: "",
     },
     capacityReferences: [
       {
@@ -599,6 +601,13 @@ export function saveSystemConfiguration(
   }
   const name = draft.institution.name.trim();
   if (name.length < 2) throw new Error("Enter the institution name.");
+  const paymentInstructions = draft.institution.paymentInstructions?.trim() ?? "";
+  if (paymentInstructions.length > 600) throw new Error("Payment instructions must be 600 characters or fewer.");
+  const logoDataUrl = draft.institution.logoDataUrl?.trim() ?? "";
+  if (logoDataUrl && !/^data:image\/(png|jpeg|gif|webp);base64,/i.test(logoDataUrl)) {
+    throw new Error("The logo must be a PNG, JPEG, GIF, or WebP image.");
+  }
+  if (logoDataUrl.length > 180000) throw new Error("The logo image must be 120 KB or smaller.");
   const capacityReferences = draft.capacityReferences.map((row) => {
     if (row.referenceCapacity !== null && (!Number.isInteger(row.referenceCapacity) || row.referenceCapacity < 1)) {
       throw new Error("A capacity reference must be a whole number of 1 or more, or blank.");
@@ -621,6 +630,8 @@ export function saveSystemConfiguration(
       name,
       issuerName: draft.institution.issuerName.trim(),
       issuerTitle: draft.institution.issuerTitle.trim(),
+      paymentInstructions,
+      logoDataUrl,
     },
     capacityReferences,
   };

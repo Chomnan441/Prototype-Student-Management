@@ -5,7 +5,7 @@ import { formatStudentCode } from "../../services/domain/studentCodes";
 import { useDomain } from "../../hooks/useDomain";
 import { useToast } from "../../hooks/useToast";
 import { TARGET_HOURS, type ClassTypeCode, type TargetHours } from "../../types/domain";
-import { adminCard, adminErrorMessage, adminField, adminPrimary } from "./adminStyles";
+import { adminArea, adminCard, adminErrorMessage, adminField, adminPrimary } from "./adminStyles";
 
 const CLASS_LABEL: Record<ClassTypeCode, string> = {
   private: "Private",
@@ -33,6 +33,8 @@ export function AdminSettingsPanel() {
   const [institutionName, setInstitutionName] = useState(config.institution.name);
   const [issuerName, setIssuerName] = useState(config.institution.issuerName);
   const [issuerTitle, setIssuerTitle] = useState(config.institution.issuerTitle);
+  const [paymentInstructions, setPaymentInstructions] = useState(config.institution.paymentInstructions ?? "");
+  const [logoDataUrl, setLogoDataUrl] = useState(config.institution.logoDataUrl ?? "");
   const [capacities, setCapacities] = useState(config.capacityReferences.map((row) => ({ ...row, value: row.referenceCapacity === null ? "" : String(row.referenceCapacity) })));
   const [error, setError] = useState("");
 
@@ -65,7 +67,7 @@ export function AdminSettingsPanel() {
           receiptNext: Number(receiptNext),
           receiptWidth: Number(receiptWidth),
         },
-        institution: { name: institutionName, issuerName, issuerTitle },
+        institution: { name: institutionName, issuerName, issuerTitle, paymentInstructions, logoDataUrl },
         capacityReferences: capacities.map((row) => ({
           id: row.id,
           classType: row.classType,
@@ -147,6 +149,30 @@ export function AdminSettingsPanel() {
           <label className="block text-sm font-medium text-slate-700">Institution<input className={adminField} value={institutionName} onChange={(event) => setInstitutionName(event.target.value)} /></label>
           <label className="block text-sm font-medium text-slate-700">Issuer name<input className={adminField} value={issuerName} onChange={(event) => setIssuerName(event.target.value)} /></label>
           <label className="block text-sm font-medium text-slate-700">Issuer title<input className={adminField} value={issuerTitle} onChange={(event) => setIssuerTitle(event.target.value)} placeholder="Not set" /></label>
+        </div>
+        <label className="mt-4 block text-sm font-medium text-slate-700">Payment instructions
+          <textarea className={adminArea} value={paymentInstructions} onChange={(event) => setPaymentInstructions(event.target.value)} placeholder="Shown on an invoice when saved" />
+        </label>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <label className="text-sm font-medium text-slate-700">Logo
+            <input
+              className="mt-1 block text-sm"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                if (file.size > 120000) {
+                  setError("The logo image must be 120 KB or smaller.");
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => setLogoDataUrl(typeof reader.result === "string" ? reader.result : "");
+                reader.readAsDataURL(file);
+              }}
+            />
+          </label>
+          {logoDataUrl ? <button type="button" className="h-10 rounded-lg border border-slate-300 px-3 text-sm" onClick={() => setLogoDataUrl("")}>Remove logo</button> : <p className="text-sm text-slate-500">No logo. PDFs show the institution name only.</p>}
         </div>
       </section>
       <section className={adminCard}>

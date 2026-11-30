@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Download, Pencil, UserX } from "lucide-react";
+import { ArrowLeft, Pencil, UserX } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { StudentAvatar } from "../components/students/StudentAvatar";
 import { StudentFormModal } from "../components/students/StudentFormModal";
@@ -10,9 +10,12 @@ import { useAccess } from "../hooks/useAccess";
 import { useDomain } from "../hooks/useDomain";
 import { useStudents } from "../hooks/useStudents";
 import { useToast } from "../hooks/useToast";
-import { downloadStudentSummary } from "../services/documents/studentDocuments";
+import { PdfButtons } from "../components/documents/PdfButtons";
+import { LearningReportPdf } from "../components/documents/PdfDocuments";
+import { buildLearningReport } from "../services/documents/documentModels";
 import { selectStudentProfile } from "../services/domain/studentProfile";
 import type { StudentDraft } from "../types";
+import type { DomainSnapshot } from "../types/domain";
 import { displayName, displayValue } from "../utils/format";
 
 export function StudentProfilePage() {
@@ -100,16 +103,7 @@ export function StudentProfilePage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {profile ? (
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
-              onClick={() => downloadStudentSummary(profile, canFinance)}
-            >
-              <Download className="size-4" aria-hidden="true" />
-              Download document
-            </button>
-          ) : null}
+          {profile ? <ProfileDownload snapshot={snapshot} studentId={student.id} /> : null}
           {canUpdate ? (
             <button
               type="button"
@@ -151,4 +145,10 @@ export function StudentProfilePage() {
       ) : null}
     </div>
   );
+}
+
+function ProfileDownload({ snapshot, studentId }: { snapshot: DomainSnapshot; studentId: string }) {
+  const learning = buildLearningReport(snapshot, studentId);
+  if (!learning) return null;
+  return <PdfButtons filename={`${learning.studentCode}-learning.pdf`} title="Learning report" document={<LearningReportPdf model={learning} />} downloadLabel="Download document" />;
 }

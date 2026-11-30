@@ -365,6 +365,10 @@ export interface InstitutionProfile {
   name: string;
   issuerName: string;
   issuerTitle: string;
+  /** Printed on an invoice when an admin has saved instructions. */
+  paymentInstructions?: string;
+  /** Data URL for a PNG, JPEG, GIF, or WebP logo. Empty means the PDF has no logo. */
+  logoDataUrl?: string;
 }
 
 /** A displayed class size. It does not block saving a class. */
