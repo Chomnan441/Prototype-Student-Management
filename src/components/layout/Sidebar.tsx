@@ -15,7 +15,7 @@ interface SidebarProps {
 export function Sidebar({ open, onNavigate }: SidebarProps) {
   const { user, signOut } = useSession();
   const { can } = useAccess();
-  const items = NAV_ITEMS.filter((item) => can(item.permission));
+  const items = NAV_ITEMS.filter((item) => can(item.permission) && (!item.adminOnly || user?.role === "admin"));
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   return (

@@ -5,6 +5,7 @@ import type { Student } from "../../types";
 import type { DomainSnapshot, StudentCourse } from "../../types/domain";
 import { newAudit } from "./audit";
 import type { LegacyStudentRow } from "./legacyStudents";
+import { attendanceStatus, defaultSystemConfiguration, samplePricingVersion } from "./adminCatalog";
 import { canonicalStudentId, DEFAULT_STUDENT_CODE_SETTINGS, legacyStudentCode, legacyStudentUuid } from "./studentCodes";
 
 const MIGRATION_ACTOR = "migration";
@@ -92,6 +93,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     students,
     staffUsers: DEMO_USERS.map((user) => ({
       ...user,
+      teacherType: null,
       ...newAudit(MIGRATION_ACTOR, "2026-01-01T02:00:00.000Z"),
     })),
     staffPermissions: Object.entries(DEMO_PERMISSIONS).flatMap(([staffUserId, codes]) =>
@@ -103,8 +105,9 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
       })),
     ),
     subjects: [
-      { id: "SUB-MATH", name: "Mathematics", ...audit },
-      { id: "SUB-ENG", name: "English", ...audit },
+      { id: "SUB-MATH", name: "Math", active: true, ...audit },
+      { id: "SUB-MATH-ADV", name: "Math Adv.", active: true, ...audit },
+      { id: "SUB-ENG", name: "English", active: true, ...audit },
     ],
     studentCourses: [mathCourse1, mathCourse2, englishCourse],
     openingBalances: [
@@ -196,10 +199,16 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
       },
     ],
     attendanceStatuses: [
-      { id: "ATT-PRESENT", code: "present", label: "Present", ...audit },
-      { id: "ATT-ABSENT", code: "absent", label: "Absent", ...audit },
-      { id: "ATT-LATE", code: "late", label: "Late", ...audit },
-      { id: "ATT-CANCELLED", code: "cancelled", label: "Cancelled", ...audit },
+      attendanceStatus("ATT-PRESENT", "present", "Present", null, audit),
+      attendanceStatus("ATT-LATE", "late", "Late", null, audit),
+      attendanceStatus("ATT-CANCELLED", "cancelled", "Cancelled", null, audit),
+      attendanceStatus("ATT-CONFIRMED", "confirmed", "Confirmed", 1, audit),
+      attendanceStatus("ATT-MAKEUP", "makeup", "Make-up class", 1, audit),
+      attendanceStatus("ATT-EXTRA", "extra", "Extra", 1, audit),
+      attendanceStatus("ATT-COLLAB", "collab", "Collab", 2, audit),
+      attendanceStatus("ATT-ADD", "add", "Add", 2, audit),
+      attendanceStatus("ATT-SPECIAL", "special", "Special", 2, audit),
+      attendanceStatus("ATT-ABSENT", "absent", "Absent", 3, audit),
     ],
     rateTables: [
       { id: "RT-MATH", subjectId: "SUB-MATH", name: "Mathematics standard", ...audit },
@@ -212,7 +221,19 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     studentRateOverrides: [
       { id: "OVR-STU0001-MATH", studentId: canonicalStudentId("STU-0001"), subjectId: "SUB-MATH", rateVersionId: "RATE-MATH-2026", ...audit },
     ],
-    discounts: [{ id: "DISC-500", name: "Synthetic sibling discount", amountSatang: 5000, ...audit }],
+    discounts: [
+      {
+        id: "DISC-500",
+        name: "Synthetic sibling discount",
+        kind: "fixed_amount",
+        amountSatang: 5000,
+        percent: null,
+        customHourlyRateSatang: null,
+        studentId: null,
+        studentCourseId: null,
+        ...audit,
+      },
+    ],
     invoices: [{ id: "INV-DEMO-1", studentId: canonicalStudentId("STU-0001"), issuedAt: "2026-11-01T02:00:00.000Z", ...audit }],
     invoiceItems: [
       {
@@ -280,5 +301,9 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     studentCodeSettings: DEFAULT_STUDENT_CODE_SETTINGS,
     courseProgressOpenings: [],
     studentFinanceOpenings: [],
+    pricingVersions: [samplePricingVersion(audit)],
+    coursePricingOverrides: [],
+    recordedSessionPrices: [],
+    systemConfiguration: defaultSystemConfiguration(),
   };
 }

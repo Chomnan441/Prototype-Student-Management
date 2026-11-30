@@ -10,6 +10,24 @@ export type CourseLifecycleStatus = "open" | "active" | "completed" | "expired";
 /** Prototype labels. The client has not confirmed learning-mode names. */
 export type LearningMode = "in_room" | "online";
 
+/** Teacher type used for pricing. Null means it has not been set. */
+export type TeacherType = "thai" | "foreign";
+
+export type ClassTypeCode = "private" | "group" | "pri_g";
+
+/** Group 3 is free. Null means the status has not been assigned a confirmed group. */
+export type AttendanceRateGroup = 1 | 2 | 3;
+
+export type Group2ChargeMode = "separate_rate" | "surcharge";
+
+/**
+ * Proposed choices for a session with more than one teacher.
+ * None of these is a confirmed pricing policy.
+ */
+export type MultipleTeacherPricingRule = "higher_teacher_type" | "sum_of_rates" | "unconfirmed";
+
+export type DiscountKind = "percentage" | "fixed_amount" | "custom_hourly_rate";
+
 export type HourKind = "main" | "additional";
 
 export interface StaffUserRecord extends AuditFields {
@@ -18,6 +36,7 @@ export interface StaffUserRecord extends AuditFields {
   role: Role;
   email: string;
   accountStatus: AccountStatus;
+  teacherType: TeacherType | null;
 }
 
 export interface StaffPermission extends AuditFields {
@@ -29,6 +48,8 @@ export interface StaffPermission extends AuditFields {
 export interface Subject extends AuditFields {
   id: string;
   name: string;
+  /** False keeps the row for old courses and hides it from new course choices. */
+  active: boolean;
 }
 
 export interface StudentCourse extends AuditFields {
@@ -43,6 +64,8 @@ export interface StudentCourse extends AuditFields {
   purchasedMainMinutes: number;
   purchasedAdditionalMinutes: number;
   rateVersionId: string | null;
+  /** Class-type price list chosen on the first learning date. Null keeps the original rate version. */
+  pricingVersionId?: string | null;
 }
 
 export interface CourseOpeningBalance extends AuditFields {
@@ -91,6 +114,13 @@ export interface AttendanceStatusDefinition extends AuditFields {
   id: string;
   code: string;
   label: string;
+  rateGroup: AttendanceRateGroup | null;
+  countsTowardMainHours: boolean;
+  chargesTuition: boolean;
+  tracksHoursSeparately: boolean;
+  /** Absent and every other stored status leave main hours unchanged. */
+  deductsMainHours: boolean;
+  selectableForNewRecords: boolean;
 }
 
 export interface RateTable extends AuditFields {
@@ -116,7 +146,15 @@ export interface StudentRateOverride extends AuditFields {
 export interface Discount extends AuditFields {
   id: string;
   name: string;
-  amountSatang: number;
+  kind: DiscountKind;
+  /** Fixed amount. Null when this discount is not a fixed amount. */
+  amountSatang: number | null;
+  /** Whole percent, from 1 to 100. Null unless kind is percentage. */
+  percent: number | null;
+  /** Satang per hour. Null unless kind is custom hourly rate. */
+  customHourlyRateSatang: number | null;
+  studentId: string | null;
+  studentCourseId: string | null;
 }
 
 export interface Invoice extends AuditFields {
@@ -219,6 +257,81 @@ export interface StudentFinanceOpening extends AuditFields {
   prepaidCreditSatang: number | null;
 }
 
+export interface PricingRateLine {
+  id: string;
+  classType: ClassTypeCode;
+  teacherType: TeacherType;
+  /** Set for Pri. G. only. Private and Group ignore it. */
+  registeredStudentCount: number | null;
+  group1PricePerHourSatang: number;
+  group2PricePerHourSatang: number;
+  group2SurchargePerHourSatang: number;
+}
+
+/** A price list that starts on effectiveFrom. Older versions are not rewritten. */
+export interface PricingVersion extends AuditFields {
+  id: string;
+  effectiveFrom: string;
+  label: string;
+  sample: boolean;
+  group2Mode: Group2ChargeMode;
+  multipleTeacherRule: MultipleTeacherPricingRule;
+  lines: PricingRateLine[];
+}
+
+/** Changes the Pri. G. registered count for future sessions. Recorded prices stay as they are. */
+export interface CoursePricingOverride extends AuditFields {
+  id: string;
+  studentCourseId: string;
+  appliesFromDate: string;
+  registeredStudentCount: number;
+  note: string;
+}
+
+/** A price written for one learning record. Later rate versions do not change this row. */
+export interface RecordedSessionPrice extends AuditFields {
+  id: string;
+  learningRecordId: string;
+  pricingVersionId: string;
+  pricePerHourSatang: number;
+  classType: ClassTypeCode;
+  teacherType: TeacherType;
+  rateGroup: AttendanceRateGroup;
+  registeredStudentCount: number | null;
+}
+
+export interface DocumentNumbering {
+  invoicePrefix: string;
+  invoiceNext: number;
+  invoiceWidth: number;
+  receiptPrefix: string;
+  receiptNext: number;
+  receiptWidth: number;
+}
+
+export interface InstitutionProfile {
+  name: string;
+  issuerName: string;
+  issuerTitle: string;
+}
+
+/** A displayed class size. It does not block saving a class. */
+export interface ClassCapacityReference {
+  id: string;
+  classType: ClassTypeCode;
+  referenceCapacity: number | null;
+  note: string;
+}
+
+export interface SystemConfiguration {
+  defaultTargetHours: TargetHours;
+  availableTargetHours: TargetHours[];
+  courseExpiryCalendarMonths: number;
+  numbering: DocumentNumbering;
+  institution: InstitutionProfile;
+  capacityReferences: ClassCapacityReference[];
+}
+
 export interface DomainSnapshot {
   version: 1;
   students: Student[];
@@ -247,4 +360,8 @@ export interface DomainSnapshot {
   studentCodeSettings: StudentCodeSettings;
   courseProgressOpenings: CourseProgressOpening[];
   studentFinanceOpenings: StudentFinanceOpening[];
+  pricingVersions: PricingVersion[];
+  coursePricingOverrides: CoursePricingOverride[];
+  recordedSessionPrices: RecordedSessionPrice[];
+  systemConfiguration: SystemConfiguration;
 }

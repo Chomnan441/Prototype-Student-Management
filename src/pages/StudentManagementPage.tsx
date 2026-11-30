@@ -302,7 +302,11 @@ export function StudentManagementPage() {
           key={`${form.mode}-${form.draft.id || "new"}`}
           mode={form.mode}
           initial={form.draft}
-          subjects={snapshot.subjects.filter((subject) => subject.deletedAt === null).map((subject) => ({ id: subject.id, name: subject.name }))}
+          subjects={snapshot.subjects
+            .filter((subject) => subject.deletedAt === null && subject.active)
+            .map((subject) => ({ id: subject.id, name: subject.name }))}
+          availableHours={snapshot.systemConfiguration.availableTargetHours}
+          defaultTargetHours={snapshot.systemConfiguration.defaultTargetHours}
           rates={snapshot.rateVersions.filter((rate) => rate.deletedAt === null).map((rate) => {
             const table = snapshot.rateTables.find((item) => item.id === rate.rateTableId);
             return { id: rate.id, label: table?.name ?? rate.id };

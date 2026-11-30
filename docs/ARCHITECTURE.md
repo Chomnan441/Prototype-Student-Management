@@ -88,6 +88,16 @@ The sidebar hides links the account cannot open. Each route checks the same perm
 
 `studentCode` is separate from the internal UUID. Relationships use the UUID. A saved snapshot whose students still use `STU-` ids is rewritten in place: ids, codes, and relationship fields change together, and payments, invoices, and receipts stay. The code prefix, width, and next sequence live on `studentCodeSettings`. Completed hours for an existing student are stored on `courseProgressOpenings`. Counts left blank are null. Outstanding balance and prepaid credit, when supplied, are stored in satang on `studentFinanceOpenings`.
 
+## Phase 04 admin configuration
+
+`/admin` is limited to an active admin account. The route checks the role, and every configuration write calls `assertAdmin`. Staff cannot grant themselves `staff.manage`, `pricing.configure`, or `settings.manage`.
+
+The same domain snapshot holds the new configuration. An older snapshot is upgraded in place: Math keeps the `SUB-MATH` id, Math Adv. is added, Math Online is deactivated if present, confirmed attendance statuses are added, and the sample price list is inserted only when `pricingVersions` is missing. Existing `rateVersions`, invoices, payments, and receipts are not rewritten. `pricingVersionId` on an existing course stays empty so that course keeps `rateVersionId`.
+
+A new pricing version is appended. Courses choose the version whose `effectiveFrom` is on or before the first learning date. A Pri. G. override stores a future start date and does not change `recordedSessionPrices`. Group 3 quotes as zero. Online and On-site are not price dimensions. Sample amounts live in `adminCatalog.ts` and are labeled as demonstration rates.
+
+`systemConfiguration` stores course lengths, the five-calendar-month expiry, invoice and receipt sequences, the institution, and capacity references. Capacity is not enforced. New existing-student courses receive an expiry and a pricing version from these settings. Older courses keep the dates they already have.
+
 ## Reuse before adding UI
 
 - Layout: `DashboardLayout`, `Sidebar`, `Header`

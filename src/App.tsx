@@ -8,6 +8,7 @@ import { NAV_ITEMS } from "./data/navigation";
 import { useAccess } from "./hooks/useAccess";
 import { useSession } from "./hooks/useSession";
 import { AccountGatePage } from "./pages/AccountGatePage";
+import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { ReceiptsPage } from "./pages/ReceiptsPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -31,9 +32,23 @@ function PermissionRoute({ permission, children }: { permission: PermissionCode;
   return children;
 }
 
+function AdminRoute({ children }: { children: ReactNode }) {
+  const { user } = useSession();
+  if (user?.role !== "admin" || user.accountStatus !== "active") {
+    return (
+      <PlaceholderPage
+        title="Not allowed"
+        description="Only an active admin can open the admin dashboard. Staff cannot view or change these settings."
+      />
+    );
+  }
+  return children;
+}
+
 function HomeRedirect() {
+  const { user } = useSession();
   const { can } = useAccess();
-  const next = NAV_ITEMS.find((item) => can(item.permission));
+  const next = NAV_ITEMS.find((item) => can(item.permission) && (!item.adminOnly || user?.role === "admin"));
   return <Navigate to={next?.to ?? "/students"} replace />;
 }
 
@@ -54,7 +69,7 @@ function AppRoutes() {
   }
 
   const placeholders = NAV_ITEMS.filter(
-    (item) => !["/students", "/settings", "/receipts", "/staff"].includes(item.to),
+    (item) => !["/students", "/settings", "/receipts", "/staff", "/admin"].includes(item.to),
   );
 
   return (
@@ -99,6 +114,14 @@ function AppRoutes() {
             <PermissionRoute permission="settings.manage">
               <SettingsPage />
             </PermissionRoute>
+          }
+        />
+        <Route
+          path="admin"
+          element={
+            <AdminRoute>
+              <AdminDashboardPage />
+            </AdminRoute>
           }
         />
         {placeholders.map((item) => (

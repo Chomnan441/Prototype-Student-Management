@@ -4,9 +4,10 @@ import { useSession } from "../hooks/useSession";
 import { domainRepository, type LoadedDomain } from "../services/domain/repository";
 import type { ExistingStudentExtras } from "../services/domain/existingStudent";
 import { selectDeletedStudents, selectStudent, selectVisibleStudents } from "../services/domain/selectors";
+import type { AttendanceDraft, DiscountDraft, PricingVersionDraft, SystemConfigurationDraft } from "../services/domain/adminCatalog";
 import type { PermissionCode } from "../services/domain/access";
 import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../types";
-import type { DomainSnapshot, StaffUserRecord, StudentCodeSettings } from "../types/domain";
+import type { DomainSnapshot, StaffUserRecord, StudentCodeSettings, TeacherType } from "../types/domain";
 
 interface DomainContextValue {
   snapshot: DomainSnapshot;
@@ -23,6 +24,16 @@ interface DomainContextValue {
   registerStaff: (input: { name: string; email: string }) => StaffUserRecord;
   setAccountStatus: (staffUserId: string, status: AccountStatus) => void;
   setStaffPermission: (staffUserId: string, code: PermissionCode, granted: boolean) => void;
+  setTeacherType: (staffUserId: string, teacherType: TeacherType | null) => void;
+  saveSubject: (input: { id: string; name: string }) => void;
+  deactivateSubject: (subjectId: string) => void;
+  saveAttendanceStatus: (draft: AttendanceDraft) => void;
+  createPricingVersion: (draft: PricingVersionDraft) => void;
+  createCoursePricingOverride: (input: { studentCourseId: string; appliesFromDate: string; registeredStudentCount: number; note: string }) => void;
+  saveDiscount: (draft: DiscountDraft) => void;
+  deactivateDiscount: (discountId: string) => void;
+  saveSystemConfiguration: (draft: SystemConfigurationDraft) => void;
+  saveAdminSettings: (settings: StudentCodeSettings, draft: SystemConfigurationDraft) => void;
   prepareReceipt: (action: "issue" | "payment" | "cancel") => void;
   resetDemoData: () => void;
   getStudent: (id: string) => Student | undefined;
@@ -81,6 +92,36 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       },
       setStaffPermission: (staffUserId, code, granted) => {
         commit(domainRepository.setStaffPermission(loaded.snapshot, staffUserId, code, granted, actorId));
+      },
+      setTeacherType: (staffUserId, teacherType) => {
+        commit(domainRepository.setTeacherType(loaded.snapshot, staffUserId, teacherType, actorId));
+      },
+      saveSubject: (input) => {
+        commit(domainRepository.saveSubject(loaded.snapshot, input, actorId));
+      },
+      deactivateSubject: (subjectId) => {
+        commit(domainRepository.deactivateSubject(loaded.snapshot, subjectId, actorId));
+      },
+      saveAttendanceStatus: (draft) => {
+        commit(domainRepository.saveAttendanceStatus(loaded.snapshot, draft, actorId));
+      },
+      createPricingVersion: (draft) => {
+        commit(domainRepository.createPricingVersion(loaded.snapshot, draft, actorId));
+      },
+      createCoursePricingOverride: (input) => {
+        commit(domainRepository.createCoursePricingOverride(loaded.snapshot, input, actorId));
+      },
+      saveDiscount: (draft) => {
+        commit(domainRepository.saveDiscount(loaded.snapshot, draft, actorId));
+      },
+      deactivateDiscount: (discountId) => {
+        commit(domainRepository.deactivateDiscount(loaded.snapshot, discountId, actorId));
+      },
+      saveSystemConfiguration: (draft) => {
+        commit(domainRepository.saveSystemConfiguration(loaded.snapshot, draft, actorId));
+      },
+      saveAdminSettings: (settings, draft) => {
+        commit(domainRepository.saveAdminSettings(loaded.snapshot, settings, draft, actorId));
       },
       prepareReceipt: (action) => {
         domainRepository.prepareReceipt(loaded.snapshot, actorId, action);

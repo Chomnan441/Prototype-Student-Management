@@ -31,6 +31,7 @@ export function describePath(pathname: string, studentName?: string): { pageName
     "/receipts": "Receipt Management",
     "/staff": "Staff Accounts",
     "/settings": "Settings",
+    "/admin": "Admin Dashboard",
   };
 
   const pageName = pages[pathname];

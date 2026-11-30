@@ -21,6 +21,13 @@ export const PERMISSION_CODES = [
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
 
+/** These stay with the admin role. They are not granted to a staff account. */
+export const ADMIN_ONLY_PERMISSIONS = ["staff.manage", "pricing.configure", "settings.manage"] as const satisfies readonly PermissionCode[];
+
+export const ASSIGNABLE_PERMISSIONS = PERMISSION_CODES.filter(
+  (code) => !(ADMIN_ONLY_PERMISSIONS as readonly string[]).includes(code),
+);
+
 const OWN_LEARNING = new Set<PermissionCode>(["learning.manage.own", "learning.edit.own.history"]);
 
 export function actorAccount(snapshot: DomainSnapshot, actorId: string): StaffUserRecord | undefined {
@@ -39,6 +46,13 @@ export function can(snapshot: DomainSnapshot, actorId: string, code: PermissionC
 export function assertCan(snapshot: DomainSnapshot, actorId: string, code: PermissionCode): void {
   if (!can(snapshot, actorId, code)) {
     throw new Error("You do not have permission for this action.");
+  }
+}
+
+export function assertAdmin(snapshot: DomainSnapshot, actorId: string): void {
+  const account = actorAccount(snapshot, actorId);
+  if (!account || account.role !== "admin" || account.accountStatus !== "active") {
+    throw new Error("Only an active admin can change this configuration.");
   }
 }
 

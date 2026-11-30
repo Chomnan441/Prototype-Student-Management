@@ -1,9 +1,24 @@
 import { DEMO_PERMISSIONS, DEMO_USERS, STAFF_DEFAULT_PERMISSIONS } from "../../data/staffUsers";
 import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../../types";
-import type { ClassSession, DomainSnapshot, LearningRecord, StaffPermission, StaffUserRecord } from "../../types/domain";
+import type { ClassSession, DomainSnapshot, LearningRecord, StaffPermission, StaffUserRecord, TeacherType } from "../../types/domain";
 import type { KeyValueStore } from "../storage";
 import { browserStore } from "../storage";
-import { actorAccount, assertCan, assertCanEditClassSession, assertCanEditLearningRecord, type PermissionCode } from "./access";
+import {
+  createCoursePricingOverride as writeCoursePricingOverride,
+  createPricingVersion as writePricingVersion,
+  deactivateDiscount as writeDiscountDeactivation,
+  deactivateSubject as writeSubjectDeactivation,
+  saveAttendanceStatus as writeAttendanceStatus,
+  saveDiscount as writeDiscount,
+  saveSubject as writeSubject,
+  saveSystemConfiguration as writeSystemConfiguration,
+  upgradeAdminCatalog,
+  type AttendanceDraft,
+  type DiscountDraft,
+  type PricingVersionDraft,
+  type SystemConfigurationDraft,
+} from "./adminCatalog";
+import { actorAccount, assertAdmin, assertCan, assertCanEditClassSession, assertCanEditLearningRecord, ASSIGNABLE_PERMISSIONS, type PermissionCode } from "./access";
 import { newAudit, touchAudit } from "./audit";
 import { notifyDomainChanged } from "./events";
 import type { LegacyStudentRow } from "./legacyStudents";
@@ -13,7 +28,7 @@ import { buildSnapshot } from "./snapshot";
 import { studentRepository } from "../studentRepository";
 import { normalizePhone } from "../../utils/format";
 
-const CONFIGURABLE_PERMISSIONS = new Set<PermissionCode>(["receipts.issue", "payments.record", "receipts.cancel"]);
+const ASSIGNABLE = new Set<PermissionCode>(ASSIGNABLE_PERMISSIONS);
 
 export const DOMAIN_STORAGE_KEY = "ssms.domain.v1";
 
@@ -114,7 +129,7 @@ function upgradeAccounts(snapshot: DomainSnapshot): { snapshot: DomainSnapshot; 
     const existing = incoming.find((row) => row.id === demo.id);
     if (!existing) {
       changed = true;
-      return { ...demo, ...newAudit("migration", "2026-01-01T02:00:00.000Z") };
+      return { ...demo, teacherType: null, ...newAudit("migration", "2026-01-01T02:00:00.000Z") };
     }
     const accountStatus = existing.accountStatus ?? demo.accountStatus;
     if (
@@ -171,7 +186,7 @@ export const domainRepository = {
         if (isSnapshot(parsed)) {
           const accounts = upgradeAccounts(parsed);
           const identity = remapStudentIdentity(accounts.snapshot);
-          const snapshot = identity.changed
+          const identified = identity.changed
             ? withLog(
                 identity.snapshot,
                 "migration",
@@ -181,7 +196,18 @@ export const domainRepository = {
                 "Assigned internal ids and student codes. Financial records were kept.",
               )
             : identity.snapshot;
-          if (accounts.changed || identity.changed) store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(snapshot));
+          const catalog = upgradeAdminCatalog(identified);
+          const snapshot = catalog.changed
+            ? withLog(
+                catalog.snapshot,
+                "migration",
+                "configuration",
+                "admin",
+                "admin-catalog",
+                "Added admin configuration. Existing rate versions, invoices, and receipts were kept.",
+              )
+            : catalog.snapshot;
+          if (accounts.changed || identity.changed || catalog.changed) store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(snapshot));
           return { snapshot, warning: null, canPersist: true };
         }
       } catch {
@@ -228,6 +254,7 @@ export const domainRepository = {
       email,
       role: "staff",
       accountStatus: "pending",
+      teacherType: null,
       ...newAudit("self-registration"),
     };
     return {
@@ -279,7 +306,7 @@ export const domainRepository = {
     actorId: string,
   ): DomainSnapshot {
     assertCan(snapshot, actorId, "staff.manage");
-    if (!CONFIGURABLE_PERMISSIONS.has(code)) throw new Error("That permission is not configurable.");
+    if (!ASSIGNABLE.has(code)) throw new Error("That permission stays with the admin role.");
     const target = snapshot.staffUsers.find((staff) => staff.id === staffUserId && staff.deletedAt === null);
     if (!target || target.role === "admin") throw new Error("That staff account cannot be changed.");
     const existing = snapshot.staffPermissions.find(
@@ -346,7 +373,7 @@ export const domainRepository = {
     settings: DomainSnapshot["studentCodeSettings"],
     actorId: string,
   ): DomainSnapshot {
-    assertCan(snapshot, actorId, "settings.manage");
+    assertAdmin(snapshot, actorId);
     const prefix = settings.prefix.trim();
     if (!prefix || prefix.length > 12) throw new Error("Enter a student code prefix.");
     if (!Number.isInteger(settings.sequenceWidth) || settings.sequenceWidth < 1 || settings.sequenceWidth > 12) {
@@ -491,6 +518,113 @@ export const domainRepository = {
         row.id === sessionId ? { ...row, ...patch, staffUserIds: row.staffUserIds, ...touchAudit(actorId) } : row,
       ),
     };
+  },
+
+  setTeacherType(snapshot: DomainSnapshot, staffUserId: string, teacherType: TeacherType | null, actorId: string): DomainSnapshot {
+    assertAdmin(snapshot, actorId);
+    const target = snapshot.staffUsers.find((staff) => staff.id === staffUserId && staff.deletedAt === null);
+    if (!target || target.role === "admin") throw new Error("That staff account cannot be changed.");
+    if (teacherType !== null && teacherType !== "thai" && teacherType !== "foreign") {
+      throw new Error("Choose Thai or Foreign.");
+    }
+    return withLog(
+      {
+        ...snapshot,
+        staffUsers: snapshot.staffUsers.map((staff) =>
+          staff.id === staffUserId ? { ...staff, teacherType, ...touchAudit(actorId) } : staff,
+        ),
+      },
+      actorId,
+      "staff_user",
+      staffUserId,
+      "teacher-type",
+      `Set ${target.name} teacher type to ${teacherType ?? "not set"}.`,
+    );
+  },
+
+  saveSubject(snapshot: DomainSnapshot, input: { id: string; name: string }, actorId: string): DomainSnapshot {
+    const next = writeSubject(snapshot, input, actorId);
+    const subject = next.subjects.find((row) => row.name === input.name.trim() && row.deletedAt === null);
+    return withLog(next, actorId, "subject", subject?.id ?? input.id, input.id ? "update" : "create", `Saved subject ${input.name.trim()}.`);
+  },
+
+  deactivateSubject(snapshot: DomainSnapshot, subjectId: string, actorId: string): DomainSnapshot {
+    const subject = snapshot.subjects.find((row) => row.id === subjectId);
+    return withLog(
+      writeSubjectDeactivation(snapshot, subjectId, actorId),
+      actorId,
+      "subject",
+      subjectId,
+      "deactivate",
+      `Deactivated ${subject?.name ?? "subject"}. Historical courses still reference it.`,
+    );
+  },
+
+  saveAttendanceStatus(snapshot: DomainSnapshot, draft: AttendanceDraft, actorId: string): DomainSnapshot {
+    return withLog(
+      writeAttendanceStatus(snapshot, draft, actorId),
+      actorId,
+      "attendance_status",
+      draft.id || "new",
+      "save",
+      `Saved attendance status ${draft.label.trim()}.`,
+    );
+  },
+
+  createPricingVersion(snapshot: DomainSnapshot, draft: PricingVersionDraft, actorId: string): DomainSnapshot {
+    const next = writePricingVersion(snapshot, draft, actorId);
+    return withLog(
+      next,
+      actorId,
+      "pricing_version",
+      next.pricingVersions.at(-1)?.id ?? "new",
+      "create",
+      `Created rate version ${draft.label.trim()} from ${draft.effectiveFrom}. Existing courses keep their current version.`,
+    );
+  },
+
+  createCoursePricingOverride(
+    snapshot: DomainSnapshot,
+    input: { studentCourseId: string; appliesFromDate: string; registeredStudentCount: number; note: string },
+    actorId: string,
+  ): DomainSnapshot {
+    return withLog(
+      writeCoursePricingOverride(snapshot, input, actorId),
+      actorId,
+      "course_pricing_override",
+      input.studentCourseId,
+      "create",
+      `Pri. G. override starts ${input.appliesFromDate}. Recorded prices were not changed.`,
+    );
+  },
+
+  saveDiscount(snapshot: DomainSnapshot, draft: DiscountDraft, actorId: string): DomainSnapshot {
+    return withLog(writeDiscount(snapshot, draft, actorId), actorId, "discount", draft.id || "new", "save", `Saved discount ${draft.name.trim()}.`);
+  },
+
+  deactivateDiscount(snapshot: DomainSnapshot, discountId: string, actorId: string): DomainSnapshot {
+    return withLog(writeDiscountDeactivation(snapshot, discountId, actorId), actorId, "discount", discountId, "deactivate", "Deactivated a discount.");
+  },
+
+  saveSystemConfiguration(snapshot: DomainSnapshot, draft: SystemConfigurationDraft, actorId: string): DomainSnapshot {
+    return withLog(
+      writeSystemConfiguration(snapshot, draft, actorId),
+      actorId,
+      "system_configuration",
+      "settings",
+      "update",
+      "Updated system settings.",
+    );
+  },
+
+  saveAdminSettings(
+    snapshot: DomainSnapshot,
+    settings: DomainSnapshot["studentCodeSettings"],
+    draft: SystemConfigurationDraft,
+    actorId: string,
+  ): DomainSnapshot {
+    const coded = domainRepository.updateStudentCodeSettings(snapshot, settings, actorId);
+    return domainRepository.saveSystemConfiguration(coded, draft, actorId);
   },
 
   prepareReceipt(snapshot: DomainSnapshot, actorId: string, action: "issue" | "payment" | "cancel"): void {

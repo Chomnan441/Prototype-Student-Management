@@ -1,6 +1,7 @@
 import type { Student, StudentDraft } from "../../types";
 import type { CourseProgressOpening, DomainSnapshot, StudentCourse, StudentFinanceOpening, TargetHours } from "../../types/domain";
 import { TARGET_HOURS } from "../../types/domain";
+import { addCalendarMonths, isMathOnlineName, selectPricingVersionForDate } from "./adminCatalog";
 import { newAudit } from "./audit";
 import { claimStudentCode, DEFAULT_STUDENT_CODE_SETTINGS } from "./studentCodes";
 import { normalizePhone } from "../../utils/format";
@@ -85,14 +86,16 @@ export function createExistingStudentRecord(
   const progress: CourseProgressOpening[] = [];
 
   for (const course of extras.courses) {
-    if (!snapshot.subjects.some((subject) => subject.id === course.subjectId && subject.deletedAt === null)) {
-      throw new Error("Choose a subject for the existing course.");
+    const subject = snapshot.subjects.find((row) => row.id === course.subjectId && row.deletedAt === null && row.active);
+    if (!subject || isMathOnlineName(subject.name)) {
+      throw new Error("Choose an active subject. Online is a learning mode, not a subject.");
     }
     if (!Number.isInteger(course.courseNumber) || course.courseNumber < 1) {
       throw new Error("Course number must be 1 or greater.");
     }
-    if (!TARGET_HOURS.includes(course.targetHours)) {
-      throw new Error("Target course hours must be 10, 20, 30, or 40.");
+    const availableHours = snapshot.systemConfiguration?.availableTargetHours ?? TARGET_HOURS;
+    if (!availableHours.includes(course.targetHours)) {
+      throw new Error("Target course hours must be one of the configured course lengths.");
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(course.firstLearningDate)) {
       throw new Error("Enter the course start date.");
@@ -108,11 +111,12 @@ export function createExistingStudentRecord(
       courseNumber: course.courseNumber,
       targetHours: course.targetHours,
       firstLearningDate: course.firstLearningDate,
-      expiryDate: null,
+      expiryDate: addCalendarMonths(course.firstLearningDate, snapshot.systemConfiguration?.courseExpiryCalendarMonths ?? 5),
       lifecycleStatus: "active",
       purchasedMainMinutes: course.targetHours * 60,
       purchasedAdditionalMinutes: 0,
       rateVersionId: course.rateVersionId,
+      pricingVersionId: selectPricingVersionForDate(snapshot, course.firstLearningDate)?.id ?? null,
       ...newAudit(actorId),
     });
     progress.push({

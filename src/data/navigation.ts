@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Clock,
   GraduationCap,
+  LayoutDashboard,
   Receipt,
   Settings,
   Users,
@@ -16,6 +17,7 @@ export interface NavItem {
   icon: LucideIcon;
   description: string;
   permission: PermissionCode;
+  adminOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -67,5 +69,13 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Settings,
     description: "Demo settings for this browser.",
     permission: "settings.manage",
+  },
+  {
+    to: "/admin",
+    label: "Admin Dashboard",
+    icon: LayoutDashboard,
+    description: "Admin configuration for staff, subjects, pricing, and system settings.",
+    permission: "settings.manage",
+    adminOnly: true,
   },
 ];

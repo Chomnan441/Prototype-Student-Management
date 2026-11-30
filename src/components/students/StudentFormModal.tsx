@@ -30,6 +30,8 @@ interface StudentFormModalProps {
   initial: StudentDraft;
   subjects: { id: string; name: string }[];
   rates: { id: string; label: string }[];
+  availableHours?: readonly TargetHours[];
+  defaultTargetHours?: TargetHours;
   audit: { createdAt: string; createdBy: string; updatedAt: string; updatedBy: string } | null;
   onClose: () => void;
   onSubmit: (draft: StudentDraft, extras: ExistingStudentExtras | null) => void;
@@ -38,12 +40,12 @@ interface StudentFormModalProps {
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/30";
 
-function blankCourse(): CourseRow {
+function blankCourse(targetHours: TargetHours): CourseRow {
   return {
     key: crypto.randomUUID(),
     subjectId: "",
     courseNumber: "1",
-    targetHours: "20",
+    targetHours: String(targetHours),
     firstLearningDate: "",
     completedMainHours: "0",
     completedAdditionalHours: "0",
@@ -64,7 +66,17 @@ function optionalNumber(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
-export function StudentFormModal({ mode, initial, subjects, rates, audit, onClose, onSubmit }: StudentFormModalProps) {
+export function StudentFormModal({
+  mode,
+  initial,
+  subjects,
+  rates,
+  availableHours = TARGET_HOURS,
+  defaultTargetHours = 20,
+  audit,
+  onClose,
+  onSubmit,
+}: StudentFormModalProps) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   const [draft, setDraft] = useState<StudentDraft>(initial);
@@ -134,8 +146,8 @@ export function StudentFormModal({ mode, initial, subjects, rates, audit, onClos
         setCourseError("Course number must be 1 or greater.");
         return null;
       }
-      if (!TARGET_HOURS.includes(targetHours as TargetHours)) {
-        setCourseError("Target course hours must be 10, 20, 30, or 40.");
+      if (!availableHours.includes(targetHours as TargetHours)) {
+        setCourseError("Target course hours must be one of the configured course lengths.");
         return null;
       }
       if (!course.firstLearningDate) {
@@ -313,7 +325,7 @@ export function StudentFormModal({ mode, initial, subjects, rates, audit, onClos
                   <button
                     type="button"
                     className="text-sm font-medium text-indigo-700 outline-none hover:text-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-500"
-                    onClick={() => setCourses((current) => [...current, blankCourse()])}
+                    onClick={() => setCourses((current) => [...current, blankCourse(defaultTargetHours)])}
                   >
                     Add course
                   </button>
@@ -341,7 +353,7 @@ export function StudentFormModal({ mode, initial, subjects, rates, audit, onClos
                       </Field>
                       <Field id={`${course.key}-hours`} label="Target course hours">
                         <select id={`${course.key}-hours`} className={`${inputClass} h-10`} value={course.targetHours} onChange={(event) => updateCourse(course.key, { targetHours: event.target.value })}>
-                          {TARGET_HOURS.map((hours) => (
+                          {availableHours.map((hours) => (
                             <option key={hours} value={hours}>{hours}</option>
                           ))}
                         </select>
