@@ -1,6 +1,6 @@
 import { COURSES, ENROLLMENTS } from "../../data/academicRecords";
 import { SEED_STUDENTS } from "../../data/seedStudents";
-import { DEMO_USERS } from "../../data/staffUsers";
+import { DEMO_PERMISSIONS, DEMO_USERS } from "../../data/staffUsers";
 import type { Student } from "../../types";
 import type { DomainSnapshot, StudentCourse } from "../../types/domain";
 import { newAudit } from "./audit";
@@ -93,10 +93,14 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
       ...user,
       ...newAudit(MIGRATION_ACTOR, "2026-01-01T02:00:00.000Z"),
     })),
-    staffPermissions: [
-      { id: "PERM-ADMIN-STUDENTS", staffUserId: "admin-1", code: "students.write", ...audit },
-      { id: "PERM-STAFF-STUDENTS", staffUserId: "staff-1", code: "students.write", ...audit },
-    ],
+    staffPermissions: Object.entries(DEMO_PERMISSIONS).flatMap(([staffUserId, codes]) =>
+      codes.map((code) => ({
+        id: `PERM-${staffUserId}-${code}`,
+        staffUserId,
+        code,
+        ...audit,
+      })),
+    ),
     subjects: [
       { id: "SUB-MATH", name: "Mathematics", ...audit },
       { id: "SUB-ENG", name: "English", ...audit },

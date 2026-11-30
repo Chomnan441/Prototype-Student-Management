@@ -1,19 +1,19 @@
-import { findStaffUser } from "../data/staffUsers";
-
-/** Demo session only. Replace with real staff authentication later. */
+/**
+ * Stores only the selected staff id.
+ * This is a simulated prototype session. It is not production authentication,
+ * and it does not store a password.
+ */
 const STORAGE_KEY = "ssms.session.v1";
 const SIGNED_OUT = "signed-out";
-const DEFAULT_USER_ID = "admin-1";
 
 export const sessionRepository = {
   readUserId(): string | null {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw === null) return DEFAULT_USER_ID;
-      if (raw === SIGNED_OUT) return null;
-      return findStaffUser(raw) ? raw : DEFAULT_USER_ID;
+      if (raw === null || raw === SIGNED_OUT || raw.trim() === "") return null;
+      return raw;
     } catch {
-      return DEFAULT_USER_ID;
+      return null;
     }
   },
 

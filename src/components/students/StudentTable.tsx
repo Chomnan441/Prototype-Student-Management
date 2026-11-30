@@ -1,4 +1,4 @@
-import { Eye, MoreHorizontal, Pencil, RefreshCw } from "lucide-react";
+import { Eye, MoreHorizontal, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Student } from "../../types";
 import { displayValue, formatDate, fullName } from "../../utils/format";
@@ -8,11 +8,14 @@ import { StudentStatusBadge } from "./StudentStatusBadge";
 
 interface StudentTableProps {
   students: Student[];
+  canUpdate: boolean;
+  canDelete: boolean;
   onEdit: (student: Student) => void;
   onChangeStatus: (student: Student) => void;
+  onDelete: (student: Student) => void;
 }
 
-export function StudentTable({ students, onEdit, onChangeStatus }: StudentTableProps) {
+export function StudentTable({ students, canUpdate, canDelete, onEdit, onChangeStatus, onDelete }: StudentTableProps) {
   const navigate = useNavigate();
 
   return (
@@ -64,15 +67,24 @@ export function StudentTable({ students, onEdit, onChangeStatus }: StudentTableP
                     >
                       View Profile
                     </MenuItem>
-                    <MenuItem icon={<Pencil className="size-4" aria-hidden="true" />} onClick={() => onEdit(student)}>
-                      Edit Student
-                    </MenuItem>
-                    <MenuItem
-                      icon={<RefreshCw className="size-4" aria-hidden="true" />}
-                      onClick={() => onChangeStatus(student)}
-                    >
-                      Change Status
-                    </MenuItem>
+                    {canUpdate ? (
+                      <MenuItem icon={<Pencil className="size-4" aria-hidden="true" />} onClick={() => onEdit(student)}>
+                        Edit Student
+                      </MenuItem>
+                    ) : null}
+                    {canUpdate ? (
+                      <MenuItem
+                        icon={<RefreshCw className="size-4" aria-hidden="true" />}
+                        onClick={() => onChangeStatus(student)}
+                      >
+                        Change Status
+                      </MenuItem>
+                    ) : null}
+                    {canDelete ? (
+                      <MenuItem icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => onDelete(student)}>
+                        Delete Student
+                      </MenuItem>
+                    ) : null}
                   </Menu>
                 </td>
               </tr>

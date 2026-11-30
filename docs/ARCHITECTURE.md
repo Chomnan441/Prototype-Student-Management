@@ -38,14 +38,16 @@ src/
 
 ## Runtime shape
 
-`ToastProvider` wraps `SessionProvider`, which wraps `StudentProvider`, which renders routes. A missing session user renders `SignInPage` instead of the dashboard. `/` redirects to `/students`.
+`ToastProvider` wraps `SessionProvider`, which wraps `StudentProvider`, which renders routes. A missing session shows the sign-in page. `/register` is public. Pending, rejected, and disabled accounts see a gate page instead of the dashboard. Active routes check a permission code again inside the route. `/` opens the first page that account may view.
 
 | Route | Status |
 | --- | --- |
 | `/students` | Working list and CRUD |
 | `/students/:id` | Working profile shell; academic tabs are static |
-| `/settings` | Working demo reset |
-| `/schedule`, `/courses`, `/availability`, `/receipts` | Placeholder from `NAV_ITEMS` |
+| `/settings` | Working demo reset, admin only |
+| `/staff` | Admin approval, rejection, disable, and receipt grants |
+| `/receipts` | Placeholder actions that still call the permission service |
+| `/schedule`, `/courses`, `/availability` | Placeholder from `NAV_ITEMS`, permission gated |
 | `*` | Not-found placeholder |
 
 ## Persistence
@@ -54,7 +56,7 @@ src/
 | --- | --- | --- |
 | `ssms.domain.v1` | `domainRepository` | Version 1 snapshot: students, staff, subjects, sequential courses, sessions, learning records, hour allocations, rates, invoices, payments, receipts, audit log, and preserved legacy enrollments. |
 | `ssms.students.v1` | `studentRepository.readLegacy` | Original student archive. Migration reads it and does not write it. An unreadable payload is left in place. |
-| `ssms.session.v1` | `sessionRepository` | Simulated user id, or `signed-out`. A missing key signs in `admin-1`. |
+| `ssms.session.v1` | `sessionRepository` | Simulated user id, or `signed-out`. A missing key stays signed out. This is not production authentication. |
 
 `KeyValueStore` in `src/services/storage.ts` is the storage boundary. Domain calculations do not call `localStorage` directly. A later Supabase client can replace that interface.
 
@@ -73,6 +75,14 @@ Durations are integer minutes. Money is integer satang. Course hour totals, invo
 - `Receipt` stores the student name, summary, and satang amount from the moment it was issued.
 - Course lifecycle names (`open`, `active`, `completed`, `expired`) and learning modes (`in_room`, `online`) are prototype labels. They are not confirmed business vocabulary.
 - Synthetic rows cover two sequential mathematics courses for `STU-0001`, a shared session with two students and two teachers, an hour split, an additional-hour allocation, a manual opening balance, a rate version, an override, a discount, an invoice, a split payment, and a receipt. Prices are not rendered.
+
+## Phase 02 access
+
+Accounts live in the domain snapshot with `accountStatus`: `pending`, `active`, `disabled`, or `rejected`. An existing snapshot is upgraded in place: demo accounts and permission rows are added, and student rows are kept. The session stores only the staff id.
+
+`src/services/domain/access.ts` is the permission check. Student create, update, status, and delete, course delete, learning-record edits, class-session edits, staff decisions, and receipt actions all call it from `domainRepository`. A staff member can edit a learning record or class session only when they are the only assigned teacher. Admin bypasses those checks while the admin account is active. Audit rows store the actor id.
+
+The sidebar hides links the account cannot open. Each route checks the same permission. Receipt issuing is confirmed. Recording a payment and cancelling a receipt are proposed and default to off.
 
 ## Reuse before adding UI
 

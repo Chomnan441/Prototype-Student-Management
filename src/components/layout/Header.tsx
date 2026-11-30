@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu as MenuIcon, Settings } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { DEMO_SWITCH_IDS, DEMO_USERS } from "../../data/staffUsers";
+import { useAccess } from "../../hooks/useAccess";
 import { useSession } from "../../hooks/useSession";
 import { useStudents } from "../../hooks/useStudents";
-import type { Role } from "../../types";
 import { avatarClass, fullName, initials } from "../../utils/format";
 import { describePath } from "../../utils/navigation";
 import { cn } from "../../utils/cn";
@@ -53,7 +54,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const params = useParams();
-  const { user, switchRole, signOut } = useSession();
+  const { user, switchDemoAccount, signOut } = useSession();
+  const { can } = useAccess();
   const { getStudent } = useStudents();
   const [notices, setNotices] = useState(INITIAL_NOTICES);
   const [noticesOpen, setNoticesOpen] = useState(false);
@@ -138,15 +140,21 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         </div>
 
         <label className="hidden items-center gap-2 text-xs font-medium text-slate-500 md:flex" htmlFor={roleFieldId}>
-          View as
+          Demo switch
           <select
             id={roleFieldId}
-            className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-            value={user.role}
-            onChange={(event) => switchRole(event.target.value as Role)}
+            className="h-9 max-w-56 rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            value={user && DEMO_SWITCH_IDS.includes(user.id as (typeof DEMO_SWITCH_IDS)[number]) ? user.id : ""}
+            onChange={(event) => switchDemoAccount(event.target.value)}
           >
-            <option value="admin">Admin</option>
-            <option value="staff">Staff</option>
+            <option value="" disabled>
+              Development only
+            </option>
+            {DEMO_USERS.filter((account) => DEMO_SWITCH_IDS.includes(account.id as (typeof DEMO_SWITCH_IDS)[number])).map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.role === "admin" ? "Admin" : "Staff"}: {account.name}
+              </option>
+            ))}
           </select>
         </label>
 
@@ -242,21 +250,29 @@ export function Header({ onOpenSidebar }: HeaderProps) {
           </div>
           <div className="px-3 py-2 md:hidden" onClick={(event) => event.stopPropagation()}>
             <label className="mb-1 block text-xs font-medium text-slate-500" htmlFor={`${roleFieldId}-mobile`}>
-              View as
+              Demo switch
             </label>
             <select
               id={`${roleFieldId}-mobile`}
               className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-              value={user.role}
-              onChange={(event) => switchRole(event.target.value as Role)}
+              value={user && DEMO_SWITCH_IDS.includes(user.id as (typeof DEMO_SWITCH_IDS)[number]) ? user.id : ""}
+              onChange={(event) => switchDemoAccount(event.target.value)}
             >
-              <option value="admin">Admin</option>
-              <option value="staff">Staff</option>
+              <option value="" disabled>
+                Development only
+              </option>
+              {DEMO_USERS.filter((account) => DEMO_SWITCH_IDS.includes(account.id as (typeof DEMO_SWITCH_IDS)[number])).map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.role === "admin" ? "Admin" : "Staff"}: {account.name}
+                </option>
+              ))}
             </select>
           </div>
-          <MenuItem icon={<Settings className="size-4" aria-hidden="true" />} onClick={() => navigate("/settings")}>
-            Settings
-          </MenuItem>
+          {can("settings.manage") ? (
+            <MenuItem icon={<Settings className="size-4" aria-hidden="true" />} onClick={() => navigate("/settings")}>
+              Settings
+            </MenuItem>
+          ) : null}
           <MenuItem icon={<LogOut className="size-4" aria-hidden="true" />} onClick={() => setConfirmSignOut(true)}>
             Sign out
           </MenuItem>

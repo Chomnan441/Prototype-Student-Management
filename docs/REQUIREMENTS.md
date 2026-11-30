@@ -10,7 +10,7 @@ The application is an internal staff portal. There is no student login, parent l
 
 Working behavior:
 
-- Simulated sign-in for two demo accounts: admin Kittisak Wongchai (`admin-1`) and staff Pimchanok Saelim (`staff-1`). The header role switcher changes between those accounts. Labels in Settings say the accounts are not connected to a server.
+- Simulated sign-in. The browser stores a staff id only. There is no password, and the sign-in page says this is not production security. Demo accounts: admin Kittisak Wongchai, staff Pimchanok Saelim, staff Siriporn Maneerat (receipt permission), and pending staff Anuwat Chaidee. Staff can register themselves as pending staff, never as admin. Pending, rejected, and disabled accounts cannot open student records. Only an admin can approve, reject, disable, or enable staff, and grant receipt permissions. The header demo switch is labeled as a development switch between the admin and the normal staff account.
 - Student list for 32 fictional students (25 active, 7 inactive) with search, status filter, sort, pagination, summary counts, add, edit, and status change.
 - Student profile with Overview, Current Courses, Schedule, Attendance, and Course History tabs.
 - Student create, edit, and status changes persist in this browser under `ssms.students.v1` and survive refresh.
@@ -28,6 +28,8 @@ Working behavior:
 - Use synthetic data only. Do not store real student information.
 - Supabase is a later stage. Do not add it in the next implementation phase.
 - Authentication stays simulated and must be labeled as simulated.
+- Staff may view students, schedules, and financial information, create students, manage their own learning records and schedules, edit their own historical learning records, and delete students and courses. They cannot edit another teacher's schedule or learning record. A shared session stays protected from the other teacher. Admins manage all records, staff accounts, pricing, and settings.
+- Receipt issuing is a confirmed extra permission. Recording a payment and cancelling a receipt are proposed configurable permissions and stay off unless an admin grants them.
 - Do not hardcode prices in UI components.
 - Do not add payment gateways or parent accounts.
 - Do not add unrelated features.

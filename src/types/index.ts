@@ -2,6 +2,8 @@ export type StudentStatus = "active" | "inactive";
 
 export type Role = "admin" | "staff";
 
+export type AccountStatus = "pending" | "active" | "disabled" | "rejected";
+
 /** Shared audit columns. Null deletion fields mean the row is still active. */
 export interface AuditFields {
   createdAt: string;
@@ -89,6 +91,7 @@ export interface StaffUser {
   name: string;
   role: Role;
   email: string;
+  accountStatus: AccountStatus;
 }
 
 export type StatusFilter = "all" | StudentStatus;

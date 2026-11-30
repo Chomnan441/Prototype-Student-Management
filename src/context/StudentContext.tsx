@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { useSession } from "../hooks/useSession";
 import { domainRepository, type LoadedDomain } from "../services/domain/repository";
 import { selectStudent, selectVisibleStudents } from "../services/domain/selectors";
-import type { Student, StudentDraft, StudentStatus } from "../types";
-import type { DomainSnapshot } from "../types/domain";
+import type { PermissionCode } from "../services/domain/access";
+import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../types";
+import type { DomainSnapshot, StaffUserRecord } from "../types/domain";
 
 interface DomainContextValue {
   snapshot: DomainSnapshot;
@@ -13,6 +14,11 @@ interface DomainContextValue {
   addStudent: (draft: StudentDraft) => Student;
   updateStudent: (draft: StudentDraft) => void;
   setStudentStatus: (id: string, status: StudentStatus) => void;
+  deleteStudent: (id: string) => void;
+  registerStaff: (input: { name: string; email: string }) => StaffUserRecord;
+  setAccountStatus: (staffUserId: string, status: AccountStatus) => void;
+  setStaffPermission: (staffUserId: string, code: PermissionCode, granted: boolean) => void;
+  prepareReceipt: (action: "issue" | "payment" | "cancel") => void;
   resetDemoData: () => void;
   getStudent: (id: string) => Student | undefined;
 }
@@ -45,6 +51,23 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       setStudentStatus: (id, status) => {
         commit(domainRepository.setStudentStatus(loaded.snapshot, id, status, actorId));
       },
+      deleteStudent: (id) => {
+        commit(domainRepository.deleteStudent(loaded.snapshot, id, actorId));
+      },
+      registerStaff: (input) => {
+        const result = domainRepository.registerStaff(loaded.snapshot, input);
+        commit(result.snapshot);
+        return result.staffUser;
+      },
+      setAccountStatus: (staffUserId, status) => {
+        commit(domainRepository.setAccountStatus(loaded.snapshot, staffUserId, status, actorId));
+      },
+      setStaffPermission: (staffUserId, code, granted) => {
+        commit(domainRepository.setStaffPermission(loaded.snapshot, staffUserId, code, granted, actorId));
+      },
+      prepareReceipt: (action) => {
+        domainRepository.prepareReceipt(loaded.snapshot, actorId, action);
+      },
       resetDemoData: () => {
         setLoaded({ snapshot: domainRepository.reset(), warning: null, canPersist: true });
       },
@@ -63,7 +86,7 @@ export function useDomain(): DomainContextValue {
 
 export function useStudents(): Pick<
   DomainContextValue,
-  "students" | "addStudent" | "updateStudent" | "setStudentStatus" | "resetDemoData" | "getStudent"
+  "students" | "addStudent" | "updateStudent" | "setStudentStatus" | "deleteStudent" | "resetDemoData" | "getStudent"
 > {
   const domain = useDomain();
   return {
@@ -71,6 +94,7 @@ export function useStudents(): Pick<
     addStudent: domain.addStudent,
     updateStudent: domain.updateStudent,
     setStudentStatus: domain.setStudentStatus,
+    deleteStudent: domain.deleteStudent,
     resetDemoData: domain.resetDemoData,
     getStudent: domain.getStudent,
   };

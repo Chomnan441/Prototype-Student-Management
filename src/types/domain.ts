@@ -1,4 +1,4 @@
-import type { AuditFields, EnrollmentStatus, Role, Student } from "./index";
+import type { AccountStatus, AuditFields, EnrollmentStatus, Role, Student } from "./index";
 
 export const TARGET_HOURS = [10, 20, 30, 40] as const;
 export type TargetHours = (typeof TARGET_HOURS)[number];
@@ -17,6 +17,7 @@ export interface StaffUserRecord extends AuditFields {
   name: string;
   role: Role;
   email: string;
+  accountStatus: AccountStatus;
 }
 
 export interface StaffPermission extends AuditFields {

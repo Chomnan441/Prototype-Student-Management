@@ -7,6 +7,7 @@ import { StudentToolbar } from "../components/students/StudentToolbar";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { Pagination } from "../components/ui/Pagination";
+import { useAccess } from "../hooks/useAccess";
 import { useStudents } from "../hooks/useStudents";
 import { useToast } from "../hooks/useToast";
 import type { SortKey, StatusFilter, Student, StudentDraft } from "../types";
@@ -14,8 +15,12 @@ import { fullName, nextStudentId, todayISO } from "../utils/format";
 import { filterAndSortStudents } from "../utils/students";
 
 export function StudentManagementPage() {
-  const { students, addStudent, updateStudent, setStudentStatus } = useStudents();
+  const { students, addStudent, updateStudent, setStudentStatus, deleteStudent } = useStudents();
+  const { can } = useAccess();
   const { pushToast } = useToast();
+  const canCreate = can("students.create");
+  const canUpdate = can("students.update");
+  const canDelete = can("students.delete");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sort, setSort] = useState<SortKey>("newest");
@@ -23,6 +28,7 @@ export function StudentManagementPage() {
   const [pageSize, setPageSize] = useState(10);
   const [form, setForm] = useState<{ mode: "create" | "edit"; draft: StudentDraft } | null>(null);
   const [statusTarget, setStatusTarget] = useState<Student | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
 
   const filtered = useMemo(
     () => filterAndSortStudents(students, query, status, sort),
@@ -75,25 +81,44 @@ export function StudentManagementPage() {
 
   function saveStudent(draft: StudentDraft) {
     if (!form) return;
-    if (form.mode === "create") {
-      const created = addStudent(draft);
-      pushToast(`Added ${fullName(created.firstName, created.lastName)} (${created.studentCode}).`);
-      setSort("newest");
-      setPage(1);
-    } else {
-      updateStudent(draft);
-      pushToast(`Updated ${fullName(draft.firstName, draft.lastName)}.`);
+    try {
+      if (form.mode === "create") {
+        const created = addStudent(draft);
+        pushToast(`Added ${fullName(created.firstName, created.lastName)} (${created.studentCode}).`);
+        setSort("newest");
+        setPage(1);
+      } else {
+        updateStudent(draft);
+        pushToast(`Updated ${fullName(draft.firstName, draft.lastName)}.`);
+      }
+      setForm(null);
+    } catch (caught) {
+      pushToast(caught instanceof Error ? caught.message : "That change was refused.", "error");
     }
-    setForm(null);
   }
 
   function confirmStatusChange() {
     if (!statusTarget) return;
-    setStudentStatus(statusTarget.id, nextStatus);
-    pushToast(
-      `Marked ${fullName(statusTarget.firstName, statusTarget.lastName)} as ${nextStatus === "active" ? "Active" : "Inactive"}.`,
-    );
-    setStatusTarget(null);
+    try {
+      setStudentStatus(statusTarget.id, nextStatus);
+      pushToast(
+        `Marked ${fullName(statusTarget.firstName, statusTarget.lastName)} as ${nextStatus === "active" ? "Active" : "Inactive"}.`,
+      );
+      setStatusTarget(null);
+    } catch (caught) {
+      pushToast(caught instanceof Error ? caught.message : "That change was refused.", "error");
+    }
+  }
+
+  function confirmDelete() {
+    if (!deleteTarget) return;
+    try {
+      deleteStudent(deleteTarget.id);
+      pushToast(`Deleted ${fullName(deleteTarget.firstName, deleteTarget.lastName)} (${deleteTarget.studentCode}).`);
+      setDeleteTarget(null);
+    } catch (caught) {
+      pushToast(caught instanceof Error ? caught.message : "That change was refused.", "error");
+    }
   }
 
   return (
@@ -105,14 +130,16 @@ export function StudentManagementPage() {
             Manage student information, enrollment, and student records.
           </p>
         </div>
-        <button
-          type="button"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white outline-none hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
-          onClick={openCreate}
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          Add Student
-        </button>
+        {canCreate ? (
+          <button
+            type="button"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white outline-none hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+            onClick={openCreate}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Add Student
+          </button>
+        ) : null}
       </header>
 
       <StudentSummaryCards students={students} />
@@ -150,14 +177,16 @@ export function StudentManagementPage() {
             title="No students yet"
             description="Add the first student record to start the roster."
             action={
-              <button
-                type="button"
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white outline-none hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500"
-                onClick={openCreate}
-              >
-                <Plus className="size-4" aria-hidden="true" />
-                Add Student
-              </button>
+              canCreate ? (
+                <button
+                  type="button"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white outline-none hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  onClick={openCreate}
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  Add Student
+                </button>
+              ) : undefined
             }
           />
         ) : filtered.length === 0 ? (
@@ -182,7 +211,14 @@ export function StudentManagementPage() {
           />
         ) : (
           <>
-            <StudentTable students={pageRows} onEdit={openEdit} onChangeStatus={setStatusTarget} />
+            <StudentTable
+              students={pageRows}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
+              onEdit={openEdit}
+              onChangeStatus={setStatusTarget}
+              onDelete={setDeleteTarget}
+            />
             <Pagination
               page={page}
               pageSize={pageSize}
@@ -218,6 +254,19 @@ export function StudentManagementPage() {
         confirmLabel={nextStatus === "active" ? "Mark as Active" : "Mark as Inactive"}
         onCancel={() => setStatusTarget(null)}
         onConfirm={confirmStatusChange}
+      />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete student"
+        description={
+          deleteTarget
+            ? `Delete ${fullName(deleteTarget.firstName, deleteTarget.lastName)} (${deleteTarget.studentCode})? The record stays in the archive and leaves the active roster.`
+            : ""
+        }
+        confirmLabel="Delete student"
+        tone="danger"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
       />
     </div>
   );

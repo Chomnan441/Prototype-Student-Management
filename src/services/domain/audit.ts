@@ -11,6 +11,6 @@ export function newAudit(actorId: string, at = new Date().toISOString()): AuditF
   };
 }
 
-export function touchAudit(fields: AuditFields, actorId: string, at = new Date().toISOString()): AuditFields {
-  return { ...fields, updatedAt: at, updatedBy: actorId };
+export function touchAudit(actorId: string, at = new Date().toISOString()): Pick<AuditFields, "updatedAt" | "updatedBy"> {
+  return { updatedAt: at, updatedBy: actorId };
 }

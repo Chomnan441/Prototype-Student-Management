@@ -2,6 +2,7 @@ import { useState } from "react";
 import { GraduationCap, LogOut } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { NAV_ITEMS } from "../../data/navigation";
+import { useAccess } from "../../hooks/useAccess";
 import { useSession } from "../../hooks/useSession";
 import { cn } from "../../utils/cn";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -13,6 +14,8 @@ interface SidebarProps {
 
 export function Sidebar({ open, onNavigate }: SidebarProps) {
   const { user, signOut } = useSession();
+  const { can } = useAccess();
+  const items = NAV_ITEMS.filter((item) => can(item.permission));
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
   return (
@@ -35,7 +38,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink

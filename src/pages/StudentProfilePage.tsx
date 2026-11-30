@@ -6,6 +6,7 @@ import { StudentFormModal } from "../components/students/StudentFormModal";
 import { StudentProfileTabs } from "../components/students/StudentProfileTabs";
 import { StudentStatusBadge } from "../components/students/StudentStatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
+import { useAccess } from "../hooks/useAccess";
 import { useStudents } from "../hooks/useStudents";
 import { useToast } from "../hooks/useToast";
 import type { StudentDraft } from "../types";
@@ -14,7 +15,9 @@ import { displayValue, fullName } from "../utils/format";
 export function StudentProfilePage() {
   const { id } = useParams();
   const { getStudent, updateStudent } = useStudents();
+  const { can } = useAccess();
   const { pushToast } = useToast();
+  const canUpdate = can("students.update");
   const student = id ? getStudent(id) : undefined;
   const [editing, setEditing] = useState(false);
 
@@ -55,9 +58,13 @@ export function StudentProfilePage() {
   };
 
   function saveProfile(next: StudentDraft) {
-    updateStudent(next);
-    pushToast(`Updated ${fullName(next.firstName, next.lastName)}.`);
-    setEditing(false);
+    try {
+      updateStudent(next);
+      pushToast(`Updated ${fullName(next.firstName, next.lastName)}.`);
+      setEditing(false);
+    } catch (caught) {
+      pushToast(caught instanceof Error ? caught.message : "That change was refused.", "error");
+    }
   }
 
   return (
@@ -84,14 +91,16 @@ export function StudentProfilePage() {
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
-          onClick={() => setEditing(true)}
-        >
-          <Pencil className="size-4" aria-hidden="true" />
-          Edit Profile
-        </button>
+        {canUpdate ? (
+          <button
+            type="button"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
+            onClick={() => setEditing(true)}
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+            Edit Profile
+          </button>
+        ) : null}
       </header>
 
       <StudentProfileTabs student={student} />
