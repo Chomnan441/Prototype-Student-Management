@@ -88,7 +88,13 @@ export interface ClassSession extends AuditFields {
   date: string;
   startTime: string;
   endTime: string;
+  classType: ClassTypeCode;
+  /** Registered group size used for Pri. G. pricing. It is not a seat limit. */
+  registeredCount: number;
   staffUserIds: string[];
+  notes: string;
+  /** Classes created as one weekly series share this id. */
+  seriesId: string | null;
 }
 
 export interface ClassStudent extends AuditFields {
@@ -107,10 +113,15 @@ export interface LearningRecord extends AuditFields {
   attendanceStatusId: string;
   learningMode: LearningMode;
   staffUserIds: string[];
+  notes: string;
   /** Missing means finalized when the class date is today or earlier, and planned when it is later. */
   recordState?: LearningRecordState;
   /** Keeps a make-up or additional record on this course during later edits. */
   linkedCourseId?: string | null;
+  /** The absent record completed by this make-up. Null when this record is not a make-up link. */
+  coversAbsenceId: string | null;
+  /** Copied across a weekly series so a later edit can find the same record. */
+  seriesKey: string | null;
 }
 
 export interface CourseHourAllocation extends AuditFields {

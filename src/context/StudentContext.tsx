@@ -7,7 +7,8 @@ import { selectDeletedStudents, selectStudent, selectVisibleStudents } from "../
 import type { AttendanceDraft, DiscountDraft, PricingVersionDraft, SystemConfigurationDraft } from "../services/domain/adminCatalog";
 import type { PermissionCode } from "../services/domain/access";
 import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../types";
-import type { DomainSnapshot, StaffUserRecord, StudentCodeSettings, TargetHours, TeacherType } from "../types/domain";
+import type { DomainSnapshot, LearningMode, StaffUserRecord, StudentCodeSettings, TargetHours, TeacherType } from "../types/domain";
+import type { ClassDraft } from "../services/domain/schedule";
 
 interface DomainContextValue {
   snapshot: DomainSnapshot;
@@ -23,6 +24,13 @@ interface DomainContextValue {
   updatePlannedCourse: (courseId: string, targetHours: TargetHours) => void;
   resolveExpiredCourse: (courseId: string, finalChargeSatang: number, reason: string) => void;
   deleteCourse: (courseId: string) => void;
+  saveClass: (draft: ClassDraft) => string[];
+  copyPreviousWeek: (weekStart: string) => string[];
+  finalizeSession: (sessionId: string) => string[];
+  createMakeup: (
+    absenceRecordId: string,
+    input: { date: string; startTime: string; endTime: string; staffUserIds: string[]; learningMode: LearningMode },
+  ) => string[];
   restoreStudent: (id: string) => void;
   updateStudentCodeSettings: (settings: StudentCodeSettings) => void;
   registerStaff: (input: { name: string; email: string }) => StaffUserRecord;
@@ -91,6 +99,26 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       },
       deleteCourse: (courseId) => {
         commit(domainRepository.deleteCourse(loaded.snapshot, courseId, actorId));
+      },
+      saveClass: (draft) => {
+        const result = domainRepository.saveClass(loaded.snapshot, draft, actorId);
+        commit(result.snapshot);
+        return result.warnings;
+      },
+      copyPreviousWeek: (weekStart) => {
+        const result = domainRepository.copyPreviousWeek(loaded.snapshot, weekStart, actorId);
+        commit(result.snapshot);
+        return result.warnings;
+      },
+      finalizeSession: (sessionId) => {
+        const result = domainRepository.finalizeSession(loaded.snapshot, sessionId, actorId);
+        commit(result.snapshot);
+        return result.warnings;
+      },
+      createMakeup: (absenceRecordId, input) => {
+        const result = domainRepository.createMakeup(loaded.snapshot, absenceRecordId, input, actorId);
+        commit(result.snapshot);
+        return result.warnings;
       },
       restoreStudent: (id) => {
         commit(domainRepository.restoreStudent(loaded.snapshot, id, actorId));

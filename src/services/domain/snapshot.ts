@@ -7,6 +7,7 @@ import { newAudit } from "./audit";
 import type { LegacyStudentRow } from "./legacyStudents";
 import { attendanceStatus, defaultSystemConfiguration, samplePricingVersion } from "./adminCatalog";
 import { refreshStoredCourses } from "./courseChain";
+import { upgradeSchedule } from "./schedule";
 import { canonicalStudentId, DEFAULT_STUDENT_CODE_SETTINGS, legacyStudentCode, legacyStudentUuid } from "./studentCodes";
 
 const MIGRATION_ACTOR = "migration";
@@ -98,7 +99,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     rateVersionId: "RATE-ENG-2026",
   });
 
-  return refreshStoredCourses({
+  return refreshStoredCourses(upgradeSchedule({
     version: 1,
     students,
     staffUsers: DEMO_USERS.map((user) => ({
@@ -136,7 +137,11 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
         date: "2026-11-24",
         startTime: "16:00",
         endTime: "17:30",
+        classType: "group",
+        registeredCount: 2,
         staffUserIds: ["staff-1", "admin-1"],
+        notes: "Shared demo class with two teachers.",
+        seriesId: null,
         ...audit,
       },
     ],
@@ -155,6 +160,9 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
         attendanceStatusId: "ATT-PRESENT",
         learningMode: "in_room",
         staffUserIds: ["staff-1"],
+        notes: "",
+        coversAbsenceId: null,
+        seriesKey: null,
         ...audit,
       },
       {
@@ -167,6 +175,9 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
         attendanceStatusId: "ATT-PRESENT",
         learningMode: "in_room",
         staffUserIds: ["staff-1"],
+        notes: "",
+        coversAbsenceId: null,
+        seriesKey: null,
         ...audit,
       },
       {
@@ -179,6 +190,9 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
         attendanceStatusId: "ATT-PRESENT",
         learningMode: "online",
         staffUserIds: ["admin-1"],
+        notes: "",
+        coversAbsenceId: null,
+        seriesKey: null,
         ...audit,
       },
     ],
@@ -325,5 +339,5 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     systemConfiguration: defaultSystemConfiguration(),
     courseExpiryResolutions: [],
     financialImpactFlags: [],
-  }).snapshot;
+  }).snapshot).snapshot;
 }

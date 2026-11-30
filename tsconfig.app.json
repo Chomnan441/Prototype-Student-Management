@@ -23,5 +23,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/services/domain/courseHours.test.ts"]
+  "exclude": ["src/**/*.test.ts"]
 }

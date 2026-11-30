@@ -25,7 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
     to: "/schedule",
     label: "Weekly Schedule",
     icon: CalendarDays,
-    description: "Weekly class planning will be added in a later release. Student records are available now.",
+    description: "Weekly classes, learning records, and finalization.",
     permission: "schedules.view",
   },
   {

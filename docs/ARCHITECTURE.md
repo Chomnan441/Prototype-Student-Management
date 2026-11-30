@@ -104,6 +104,12 @@ A new pricing version is appended. Courses choose the version whose `effectiveFr
 
 Math Online is resolved to the subject named Math. Math Adv. stays a different subject. The first countable main-hour date sets the course start. Expiry is `courseExpiryCalendarMonths` after that date, and the expiry date itself is still valid. A planned course stores no expiry. Manual closure, `rateVersionId`, and pricing overrides are copied through a recalculation. If completed main minutes change and the course already has an invoice item or payment allocation, a `FinancialImpactFlag` is appended. Invoice, payment, and receipt rows are not edited.
 
+## Phase 06 weekly schedule
+
+`/schedule` reads `classSessions`, `classStudents`, and `learningRecords` from the same domain snapshot. A saved class in the future is stored as planned. Finalize sets `recordState` to finalized, records a price when a rate line matches, and then runs the course-hour recalculation. Issued invoices and receipts are not edited. A difference between the recorded price and the current rate is shown as a warning.
+
+Overlap between staff or students is returned as a warning. Capacity figures stay references. Make-up records point at one absence through `coversAbsenceId`. Weekly copies share `seriesId` and `seriesKey`. Later edits skip sessions that already contain finalized learning.
+
 ## Reuse before adding UI
 
 - Layout: `DashboardLayout`, `Sidebar`, `Header`

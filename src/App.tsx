@@ -18,6 +18,7 @@ import { SignInPage } from "./pages/SignInPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StudentManagementPage } from "./pages/StudentManagementPage";
 import { StudentProfilePage } from "./pages/StudentProfilePage";
+import { WeeklySchedulePage } from "./pages/WeeklySchedulePage";
 import type { PermissionCode } from "./services/domain/access";
 
 function PermissionRoute({ permission, children }: { permission: PermissionCode; children: ReactNode }) {
@@ -70,7 +71,7 @@ function AppRoutes() {
   }
 
   const placeholders = NAV_ITEMS.filter(
-    (item) => !["/students", "/settings", "/receipts", "/staff", "/admin", "/courses"].includes(item.to),
+    (item) => !["/students", "/settings", "/receipts", "/staff", "/admin", "/courses", "/schedule"].includes(item.to),
   );
 
   return (
@@ -90,6 +91,14 @@ function AppRoutes() {
           element={
             <PermissionRoute permission="students.view">
               <StudentProfilePage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="schedule"
+          element={
+            <PermissionRoute permission="schedules.view">
+              <WeeklySchedulePage />
             </PermissionRoute>
           }
         />

@@ -1,6 +1,6 @@
 import { DEMO_PERMISSIONS, DEMO_USERS, STAFF_DEFAULT_PERMISSIONS } from "../../data/staffUsers";
 import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../../types";
-import type { ClassSession, DomainSnapshot, LearningRecord, StaffPermission, StaffUserRecord, TargetHours, TeacherType } from "../../types/domain";
+import type { ClassSession, DomainSnapshot, LearningMode, LearningRecord, StaffPermission, StaffUserRecord, TargetHours, TeacherType } from "../../types/domain";
 import { TARGET_HOURS } from "../../types/domain";
 import type { KeyValueStore } from "../storage";
 import { browserStore } from "../storage";
@@ -25,6 +25,14 @@ import { notifyDomainChanged } from "./events";
 import type { LegacyStudentRow } from "./legacyStudents";
 import { createExistingStudentRecord, createStudentRecord, type ExistingStudentExtras } from "./existingStudent";
 import { describeCourseImpact, recalculateStudentSubject, refreshStoredCourses } from "./courseChain";
+import {
+  copyPreviousWeek as copyWeek,
+  createMakeup as writeMakeup,
+  finalizeSession as writeFinalize,
+  saveClass as writeClass,
+  upgradeSchedule,
+  type ClassDraft,
+} from "./schedule";
 import { remapStudentIdentity } from "./studentIdentity";
 import { buildSnapshot } from "./snapshot";
 import { studentRepository } from "../studentRepository";
@@ -220,10 +228,21 @@ export const domainRepository = {
                 "Updated course start, expiry, and status from recorded hours. Legacy session counts were not used.",
               )
             : refreshed.snapshot;
-          if (accounts.changed || identity.changed || catalog.changed || refreshed.changed) {
-            store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(snapshot));
+          const scheduled = upgradeSchedule(snapshot);
+          const ready = scheduled.changed
+            ? withLog(
+                scheduled.snapshot,
+                "migration",
+                "class_session",
+                "directory",
+                "schedule-examples",
+                "Added class type, notes, and synthetic schedule examples. Existing learning records were kept.",
+              )
+            : scheduled.snapshot;
+          if (accounts.changed || identity.changed || catalog.changed || refreshed.changed || scheduled.changed) {
+            store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(ready));
           }
-          return { snapshot, warning: null, canPersist: true };
+          return { snapshot: ready, warning: null, canPersist: true };
         }
       } catch {
         // Fall through to the non-destructive warning path.
@@ -614,6 +633,43 @@ export const domainRepository = {
       "resolve",
       "Recorded a custom final charge. Learned hours and issued documents were not changed.",
     );
+  },
+
+  saveClass(snapshot: DomainSnapshot, draft: ClassDraft, actorId: string): { snapshot: DomainSnapshot; warnings: string[] } {
+    const result = writeClass(snapshot, draft, actorId);
+    return {
+      snapshot: withLog(result.snapshot, actorId, "class_session", draft.id || "new", draft.id ? "update" : "create", "Saved a class. Future learning stays planned until it is finalized."),
+      warnings: result.warnings,
+    };
+  },
+
+  copyPreviousWeek(snapshot: DomainSnapshot, weekStart: string, actorId: string): { snapshot: DomainSnapshot; warnings: string[] } {
+    const result = copyWeek(snapshot, weekStart, actorId);
+    return {
+      snapshot: withLog(result.snapshot, actorId, "class_session", weekStart, "copy-week", "Copied classes from the previous week as planned sessions."),
+      warnings: result.warnings,
+    };
+  },
+
+  finalizeSession(snapshot: DomainSnapshot, sessionId: string, actorId: string): { snapshot: DomainSnapshot; warnings: string[] } {
+    const result = writeFinalize(snapshot, sessionId, actorId);
+    return {
+      snapshot: withLog(result.snapshot, actorId, "learning_record", sessionId, "finalize", "Finalized learning records and recalculated course hours. Issued documents were not edited."),
+      warnings: result.warnings,
+    };
+  },
+
+  createMakeup(
+    snapshot: DomainSnapshot,
+    absenceRecordId: string,
+    input: { date: string; startTime: string; endTime: string; staffUserIds: string[]; learningMode: LearningMode },
+    actorId: string,
+  ): { snapshot: DomainSnapshot; warnings: string[] } {
+    const result = writeMakeup(snapshot, absenceRecordId, input, actorId);
+    return {
+      snapshot: withLog(result.snapshot, actorId, "learning_record", absenceRecordId, "makeup", "Created a linked make-up. The original absence stays free."),
+      warnings: result.warnings,
+    };
   },
 
   updateLearningRecord(
