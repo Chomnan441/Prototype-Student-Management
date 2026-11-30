@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowLeft, Pencil, UserX } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowLeft, Download, Pencil, UserX } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { StudentAvatar } from "../components/students/StudentAvatar";
 import { StudentFormModal } from "../components/students/StudentFormModal";
@@ -10,6 +10,8 @@ import { useAccess } from "../hooks/useAccess";
 import { useDomain } from "../hooks/useDomain";
 import { useStudents } from "../hooks/useStudents";
 import { useToast } from "../hooks/useToast";
+import { downloadStudentSummary } from "../services/documents/studentDocuments";
+import { selectStudentProfile } from "../services/domain/studentProfile";
 import type { StudentDraft } from "../types";
 import { displayName, displayValue } from "../utils/format";
 
@@ -20,7 +22,10 @@ export function StudentProfilePage() {
   const { can } = useAccess();
   const { pushToast } = useToast();
   const canUpdate = can("students.update");
+  const canSchedule = can("schedules.view");
+  const canFinance = can("finance.view");
   const student = id ? getStudent(id) : undefined;
+  const profile = useMemo(() => (student ? selectStudentProfile(snapshot, student.id) : null), [snapshot, student]);
   const [editing, setEditing] = useState(false);
 
   if (!student) {
@@ -94,19 +99,38 @@ export function StudentProfilePage() {
             </div>
           </div>
         </div>
-        {canUpdate ? (
-          <button
-            type="button"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
-            onClick={() => setEditing(true)}
-          >
-            <Pencil className="size-4" aria-hidden="true" />
-            Edit Profile
-          </button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {profile ? (
+            <button
+              type="button"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
+              onClick={() => downloadStudentSummary(profile, canFinance)}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Download document
+            </button>
+          ) : null}
+          {canUpdate ? (
+            <button
+              type="button"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
+              onClick={() => setEditing(true)}
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+              Edit Profile
+            </button>
+          ) : null}
+        </div>
       </header>
 
-      <StudentProfileTabs student={student} />
+      <StudentProfileTabs
+        student={student}
+        canSchedule={canSchedule}
+        canFinance={canFinance}
+        canIssue={can("receipts.issue")}
+        canRecordPayment={can("payments.record")}
+        canCancelReceipt={can("receipts.cancel")}
+      />
 
       {editing ? (
         <StudentFormModal

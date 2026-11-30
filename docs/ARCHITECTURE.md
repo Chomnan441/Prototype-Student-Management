@@ -110,6 +110,10 @@ Math Online is resolved to the subject named Math. Math Adv. stays a different s
 
 Overlap between staff or students is returned as a warning. Capacity figures stay references. Make-up records point at one absence through `coversAbsenceId`. Weekly copies share `seriesId` and `seriesKey`. Later edits skip sessions that already contain finalized learning.
 
+## Phase 07 student profile
+
+`/students/:id` reads the same snapshot through `selectStudentProfile`. Current courses are planned and in progress. Course history is completed, closed, and expired. Upcoming sessions are class records on or after today. Learning history, invoices, payments, receipts, and discrepancy warnings come from those stored rows. The profile does not read legacy enrollments or remaining sessions. A schedule edit updates this page because both screens use the domain snapshot. PDF downloads are text documents built in the browser. Receipt, payment, and cancellation buttons only call the existing permission check. A full receipt form is still not built. Additional fees use recorded session prices only. Hours with no recorded price stay “Not recorded”. Discounts are not applied on this page.
+
 ## Reuse before adding UI
 
 - Layout: `DashboardLayout`, `Sidebar`, `Header`

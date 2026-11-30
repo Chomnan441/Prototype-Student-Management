@@ -43,7 +43,7 @@ Working behavior:
 These are visible gaps. They are not confirmed requirements.
 
 - The contents of Requirement V0.4 were not attached to this audit.
-- Course, schedule, attendance, and course-history tabs are generated from `src/data/academicRecords.ts`. They are not stored, not editable, and do not change when a student is edited.
+- The student profile reads the shared domain snapshot. Legacy enrollment rows remain stored and are not shown. Remaining sessions are not converted into hours.
 - Phase 01 stores purchased and used learning time as integer minutes on sequential courses, and keeps legacy `remainingSessions` as a session count. No client rule says the legacy count should be converted, so it is not converted.
 - Course lifecycle names and learning-mode names used in the snapshot are prototype labels, not a confirmed vocabulary.
 - Attendance statuses in the type model are `present`, `absent`, `late`, and `cancelled`. Whether `late` remains is unconfirmed. Phase 04 keeps Present, Late, and Cancelled without assigning them a rate group. Confirmed groups are Group 1 Confirmed, Make-up class, and Extra; Group 2 Collab, Add, and Special; Group 3 Absent. The multiple-teacher price rule is configurable but unconfirmed. Class capacity numbers are references, not limits. The issuer title is not confirmed. No Check column exists in the current screens. No Substitution status is stored in the seed.
