@@ -30,7 +30,7 @@ src/
     domain/                       snapshot, migration, selectors, repository
   data/
     seedStudents.ts               32 fictional students
-    academicRecords.ts            static courses, enrollments, generated attendance and schedule
+    seedStudents.ts               fictional student roster
     staffUsers.ts                 two demo accounts
     navigation.ts                 sidebar items
   utils/                          format, validation, student filters, cn, navigation helpers
@@ -62,7 +62,7 @@ src/
 
 The first time `ssms.domain.v1` is missing, the app copies the archive, or the fictional seed when the archive is missing, into the domain snapshot. Existing student ids stay the internal id and become `studentCode`. New students receive a UUID id and the next `STU-` code. If the domain payload cannot be parsed, the app does not overwrite it and Settings shows a warning.
 
-Screens use `useStudents` for the student list and `useDomain` for the shared snapshot. Profile course, schedule, and attendance tabs read legacy rows from that snapshot. `remainingSessions` stays a session count. It is not converted into minutes.
+Screens use `useStudents` for the student list and `useDomain` for the shared snapshot. Profile course, schedule, and learning history read the same course and class records. A fresh snapshot does not copy the old static course catalog. An older browser snapshot may still contain archived enrollment rows; those rows are not shown and are not turned into hours.
 
 Durations are integer minutes. Money is integer satang. Course hour totals, invoice totals, and payment allocations are derived in `src/services/domain/selectors.ts` rather than stored again.
 
@@ -145,6 +145,10 @@ Every card and section reads `selectDashboard` from the shared snapshot. There i
 A card opens the existing page with a query the page reads: student status, schedule date, course status or attention, billing tab, or pending staff. The attention filter and the dashboard count use the same `courseMatchesAttention` check. Outstanding tuition is hidden without `finance.view`, and today's schedule is hidden without `schedules.view`.
 
 Settings is available to every active account. It shows the simulated profile and asks before logout. The student-code sequence and Reset Demo Data stay limited to an admin. Reset replaces the shared demo snapshot, including courses, classes, billing documents, and staff accounts created in the browser, and it keeps the earlier student archive.
+
+## Phase 11 review
+
+The review did not add a product feature. It removed the unused static course catalog, the generated room and attendance lists, and the check-in wording on the class form. A fresh snapshot keeps empty archived enrollment arrays so an older saved snapshot still loads. Staff Availability remains a hidden route because that feature has not been specified. The business checks live in `src/services/domain/*.test.ts` and `src/services/documents/pdfDocuments.test.tsx`, run with `npm test`.
 
 ## Reuse before adding UI
 

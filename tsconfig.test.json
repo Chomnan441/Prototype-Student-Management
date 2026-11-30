@@ -18,5 +18,5 @@
     "noFallthroughCasesInSwitch": true,
     "strict": true
   },
-  "include": ["src/services/domain/courseHours.test.ts", "src/services/domain/schedule.test.ts", "src/services/domain/billing.test.ts", "src/services/documents/pdfDocuments.test.tsx", "src/services/domain/dashboard.test.ts"]
+  "include": ["src/services/domain/courseHours.test.ts", "src/services/domain/schedule.test.ts", "src/services/domain/billing.test.ts", "src/services/documents/pdfDocuments.test.tsx", "src/services/domain/dashboard.test.ts", "src/services/domain/integration.test.ts"]
 }

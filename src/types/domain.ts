@@ -266,13 +266,14 @@ export interface LegacyCourse {
   subject: string;
 }
 
-/** Preserved enrollment rows. remainingSessions is a session count, not minutes or hours. */
+/** Archived enrollment rows from an earlier prototype. They are not hour balances. */
 export interface LegacyEnrollment {
   id: string;
   studentId: string;
   courseId: string;
   enrollmentDate: string;
-  remainingSessions: number;
+  /** Archived session count. It is not used for course hours. */
+  archivedSessionCount: number;
   status: EnrollmentStatus;
   unit: "sessions";
 }

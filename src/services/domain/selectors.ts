@@ -1,18 +1,5 @@
-import type { AttendanceRecord, AttendanceStatus, ClassSession, EnrollmentDetails, Student } from "../../types";
+import type { Student } from "../../types";
 import type { CourseHourAllocation, DomainSnapshot, HourKind, InvoiceItem, PaymentAllocation } from "../../types/domain";
-import { addDays } from "../../utils/format";
-
-const ATTENDANCE_CYCLE: AttendanceStatus[] = ["present", "present", "late", "absent", "cancelled"];
-const RECENT_ATTENDANCE_DATES = ["2026-10-06", "2026-10-20", "2026-11-03", "2026-11-10", "2026-11-17"];
-const UPCOMING_DATES = ["2026-11-25", "2026-11-27", "2026-12-02", "2026-12-04", "2026-12-09"];
-const TIME_SLOTS = [
-  ["16:00", "17:30"],
-  ["17:00", "18:30"],
-  ["09:00", "10:30"],
-  ["13:00", "14:30"],
-  ["10:00", "11:30"],
-] as const;
-const ROOMS = ["Room A1", "Room B2", "Room C3", "Music Studio", "Online"];
 
 export function selectVisibleStudents(snapshot: DomainSnapshot): Student[] {
   return snapshot.students.filter((student) => student.deletedAt === null);
@@ -43,71 +30,6 @@ export function selectStudentListFacts(snapshot: DomainSnapshot, studentId: stri
 
 export function selectStudent(snapshot: DomainSnapshot, id: string): Student | undefined {
   return selectVisibleStudents(snapshot).find((student) => student.id === id);
-}
-
-function legacyEnrollments(snapshot: DomainSnapshot, studentId: string): EnrollmentDetails[] {
-  return snapshot.legacyEnrollments.flatMap((enrollment) => {
-    if (enrollment.studentId !== studentId) return [];
-    const course = snapshot.legacyCourses.find((item) => item.id === enrollment.courseId);
-    if (!course) return [];
-    return [
-      {
-        ...enrollment,
-        courseName: course.name,
-        instructor: course.instructor,
-        subject: course.subject,
-      },
-    ];
-  }).sort((left, right) => right.enrollmentDate.localeCompare(left.enrollmentDate));
-}
-
-export function selectLegacyCurrentCourses(snapshot: DomainSnapshot, studentId: string): EnrollmentDetails[] {
-  return legacyEnrollments(snapshot, studentId).filter((enrollment) => enrollment.status === "active");
-}
-
-export function selectLegacyCourseHistory(snapshot: DomainSnapshot, studentId: string): EnrollmentDetails[] {
-  return legacyEnrollments(snapshot, studentId).filter((enrollment) => enrollment.status === "completed");
-}
-
-export function selectLegacyAttendance(snapshot: DomainSnapshot, studentId: string): AttendanceRecord[] {
-  const records: AttendanceRecord[] = [];
-  legacyEnrollments(snapshot, studentId).forEach((enrollment, enrollmentIndex) => {
-    RECENT_ATTENDANCE_DATES.forEach((date, dateIndex) => {
-      if (date < enrollment.enrollmentDate) return;
-      records.push({
-        id: `${enrollment.id}-ATT-${dateIndex + 1}`,
-        studentId,
-        date,
-        courseName: enrollment.courseName,
-        instructor: enrollment.instructor,
-        status: ATTENDANCE_CYCLE[(enrollmentIndex + dateIndex) % ATTENDANCE_CYCLE.length] ?? "present",
-      });
-    });
-  });
-  return records.sort((left, right) => right.date.localeCompare(left.date) || left.courseName.localeCompare(right.courseName));
-}
-
-export function selectLegacySchedule(snapshot: DomainSnapshot, studentId: string): ClassSession[] {
-  const sessions: ClassSession[] = [];
-  selectLegacyCurrentCourses(snapshot, studentId).forEach((enrollment, index) => {
-    const slot = TIME_SLOTS[index % TIME_SLOTS.length] ?? TIME_SLOTS[0];
-    [0, 2].forEach((offset, sessionIndex) => {
-      const date = UPCOMING_DATES[(index + offset) % UPCOMING_DATES.length] ?? addDays("2026-11-25", offset * 3);
-      sessions.push({
-        id: `${enrollment.id}-SCH-${sessionIndex + 1}`,
-        studentId,
-        courseName: enrollment.courseName,
-        instructor: enrollment.instructor,
-        date,
-        startTime: slot[0],
-        endTime: slot[1],
-        room: ROOMS[index % ROOMS.length] ?? "Room A1",
-      });
-    });
-  });
-  return sessions.sort(
-    (left, right) => left.date.localeCompare(right.date) || left.startTime.localeCompare(right.startTime),
-  );
 }
 
 export interface CourseHourBalance {

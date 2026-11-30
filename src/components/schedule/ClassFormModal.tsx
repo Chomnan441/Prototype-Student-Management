@@ -110,7 +110,7 @@ export function ClassFormModal({
       >
         <header>
           <h2 id={titleId} className="text-lg font-semibold text-slate-900">{form.id ? "Edit class" : "Create class"}</h2>
-          <p className="mt-1 text-sm text-slate-500">Check-in and check-out here are the scheduled learning times. They are not a clock-in device.</p>
+          <p className="mt-1 text-sm text-slate-500">Start and end are the scheduled learning times.</p>
         </header>
 
         <section className="mt-5 grid gap-3 sm:grid-cols-3" aria-label="Date and time">

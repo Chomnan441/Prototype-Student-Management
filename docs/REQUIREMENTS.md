@@ -1,5 +1,9 @@
 # Requirements baseline
 
+The Phase 11 review is in `docs/TEST_REPORT.md`, `docs/REQUIREMENT_TRACEABILITY.md`, and `docs/KNOWN_LIMITATIONS.md`. Those files describe the prototype after the later phases. The audit below remains the 30 November baseline and still lists items that were open on that date.
+
+
+
 Audit date: 30 November 2026. Source commit: `feat: add interactive student management prototype` on `main`. This document records what the prototype does today and which rules are still unconfirmed. It does not add product scope.
 
 The audit prompt named “Requirement V0.4” but did not include a V0.4 feature specification. Until that specification is supplied, the items in **Unresolved** stay open. Do not treat them as confirmed business rules.

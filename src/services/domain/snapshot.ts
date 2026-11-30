@@ -1,4 +1,3 @@
-import { COURSES, ENROLLMENTS } from "../../data/academicRecords";
 import { SEED_STUDENTS } from "../../data/seedStudents";
 import { DEMO_PERMISSIONS, DEMO_USERS } from "../../data/staffUsers";
 import type { Student } from "../../types";
@@ -52,7 +51,7 @@ function course(
 
 /**
  * Builds the first domain snapshot.
- * Legacy remainingSessions are copied unchanged and are not converted into minutes.
+ * Archived enrollment rows are left empty. Hour balances come from courses and learning records.
  */
 export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): DomainSnapshot {
   const source = legacyStudents ?? SEED_STUDENTS;
@@ -127,7 +126,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
         studentCourseId: mathCourse1.id,
         mainMinutes: 120,
         additionalMinutes: 0,
-        note: "Manual opening balance. Legacy remainingSessions were not converted into hours.",
+        note: "Manual opening balance. It is not completed learning.",
         ...audit,
       },
     ],
@@ -334,16 +333,12 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
         at: new Date().toISOString(),
         actorId: MIGRATION_ACTOR,
         summary: legacyStudents
-          ? "Copied existing student rows into the domain snapshot. IDs and student codes were preserved. remainingSessions were not converted."
-          : "Created the domain snapshot from the fictional seed. remainingSessions were not converted.",
+          ? "Copied existing student rows into the domain snapshot. IDs and student codes were preserved."
+          : "Created the domain snapshot from the fictional seed.",
       },
     ],
-    legacyCourses: COURSES.map((item) => ({ ...item })),
-    legacyEnrollments: ENROLLMENTS.map((item) => ({
-      ...item,
-      studentId: canonicalStudentId(item.studentId),
-      unit: "sessions" as const,
-    })),
+    legacyCourses: [],
+    legacyEnrollments: [],
     studentCodeSettings: DEFAULT_STUDENT_CODE_SETTINGS,
     courseProgressOpenings: [],
     studentFinanceOpenings: [],
