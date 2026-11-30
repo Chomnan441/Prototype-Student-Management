@@ -93,7 +93,7 @@ export function StudentFormModal({ mode, initial, onClose, onSubmit }: StudentFo
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit} noValidate>
           <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
             <Field id="student-id" label="Student ID">
-              <input id="student-id" className={`${inputClass} h-10 bg-slate-50 text-slate-500`} value={draft.id} readOnly />
+              <input id="student-id" className={`${inputClass} h-10 bg-slate-50 text-slate-500`} value={draft.studentCode} readOnly />
             </Field>
             <Field id="student-first-name" label="First Name" required error={errors.firstName}>
               <input
@@ -106,7 +106,7 @@ export function StudentFormModal({ mode, initial, onClose, onSubmit }: StudentFo
                 autoComplete="off"
               />
             </Field>
-            <Field id="student-last-name" label="Last Name" required error={errors.lastName}>
+            <Field id="student-last-name" label="Last Name" error={errors.lastName}>
               <input
                 id="student-last-name"
                 className={`${inputClass} h-10`}

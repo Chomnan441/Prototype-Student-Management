@@ -19,7 +19,7 @@ export const COURSES: Course[] = [
   { id: "CRS-08", name: "Piano Beginner", instructor: "Aj. Kanokwan Deeja", subject: "Music" },
 ];
 
-const ENROLLMENTS: Enrollment[] = [
+export const ENROLLMENTS: Enrollment[] = [
   { id: "ENR-001", studentId: "STU-0001", courseId: "CRS-01", enrollmentDate: "2025-06-02", remainingSessions: 8, status: "active" },
   { id: "ENR-002", studentId: "STU-0001", courseId: "CRS-02", enrollmentDate: "2024-06-20", remainingSessions: 0, status: "completed" },
   { id: "ENR-003", studentId: "STU-0002", courseId: "CRS-03", enrollmentDate: "2025-01-10", remainingSessions: 6, status: "active" },

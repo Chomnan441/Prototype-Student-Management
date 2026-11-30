@@ -2,12 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useSession } from "../hooks/useSession";
+import { useDomain } from "../hooks/useDomain";
 import { useStudents } from "../hooks/useStudents";
 import { useToast } from "../hooks/useToast";
 
 export function SettingsPage() {
   const { user } = useSession();
   const { resetDemoData } = useStudents();
+  const { persistenceWarning } = useDomain();
   const { pushToast } = useToast();
   const navigate = useNavigate();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -46,11 +48,18 @@ export function SettingsPage() {
         </dl>
       </section>
 
+      {persistenceWarning ? (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="text-base font-semibold text-amber-900">Stored domain data was not replaced</h2>
+          <p className="mt-2 text-sm leading-6 text-amber-900">{persistenceWarning}</p>
+        </section>
+      ) : null}
+
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-base font-semibold text-slate-900">Reset Demo Data</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          Restore the original student roster in this browser. Students you added or edited will be replaced.
-          Course, schedule, and attendance samples stay linked to the original student IDs.
+          Restore the original student roster in the shared domain snapshot. Students you added or edited will be replaced.
+          The earlier student archive stays in this browser and is not deleted. Legacy session counts are not converted into hours.
         </p>
         <button
           type="button"
@@ -64,7 +73,7 @@ export function SettingsPage() {
       <ConfirmDialog
         open={confirmReset}
         title="Reset demo data"
-        description="This replaces all student records in this browser with the original demo roster. Added and edited students will be lost."
+        description="This replaces the shared domain snapshot in this browser with the original demo roster. Added and edited students will be lost. The earlier student archive is kept."
         confirmLabel="Reset data"
         tone="danger"
         onCancel={() => setConfirmReset(false)}

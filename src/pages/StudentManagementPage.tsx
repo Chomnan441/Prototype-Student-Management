@@ -41,7 +41,8 @@ export function StudentManagementPage() {
     setForm({
       mode: "create",
       draft: {
-        id: nextStudentId(students.map((student) => student.id)),
+        id: "",
+        studentCode: nextStudentId(students.map((student) => student.studentCode)),
         firstName: "",
         lastName: "",
         nickname: "",
@@ -59,6 +60,7 @@ export function StudentManagementPage() {
       mode: "edit",
       draft: {
         id: student.id,
+        studentCode: student.studentCode,
         firstName: student.firstName,
         lastName: student.lastName,
         nickname: student.nickname,
@@ -75,7 +77,7 @@ export function StudentManagementPage() {
     if (!form) return;
     if (form.mode === "create") {
       const created = addStudent(draft);
-      pushToast(`Added ${fullName(created.firstName, created.lastName)} (${created.id}).`);
+      pushToast(`Added ${fullName(created.firstName, created.lastName)} (${created.studentCode}).`);
       setSort("newest");
       setPage(1);
     } else {
@@ -210,7 +212,7 @@ export function StudentManagementPage() {
         title="Change student status"
         description={
           statusTarget
-            ? `Change ${fullName(statusTarget.firstName, statusTarget.lastName)} (${statusTarget.id}) from ${statusTarget.status === "active" ? "Active" : "Inactive"} to ${nextStatus === "active" ? "Active" : "Inactive"}? The student record will be kept.`
+            ? `Change ${fullName(statusTarget.firstName, statusTarget.lastName)} (${statusTarget.studentCode}) from ${statusTarget.status === "active" ? "Active" : "Inactive"} to ${nextStatus === "active" ? "Active" : "Inactive"}? The student record will be kept.`
             : ""
         }
         confirmLabel={nextStatus === "active" ? "Mark as Active" : "Mark as Inactive"}

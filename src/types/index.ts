@@ -2,8 +2,32 @@ export type StudentStatus = "active" | "inactive";
 
 export type Role = "admin" | "staff";
 
-export interface Student {
+/** Shared audit columns. Null deletion fields mean the row is still active. */
+export interface AuditFields {
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+  deletedAt: string | null;
+  deletedBy: string | null;
+}
+
+export interface Student extends AuditFields {
   id: string;
+  studentCode: string;
+  firstName: string;
+  nickname: string;
+  lastName: string;
+  parentName: string;
+  phone: string;
+  registrationDate: string;
+  status: StudentStatus;
+  note: string;
+}
+
+export interface StudentDraft {
+  id: string;
+  studentCode: string;
   firstName: string;
   lastName: string;
   nickname: string;
@@ -12,10 +36,7 @@ export interface Student {
   registrationDate: string;
   status: StudentStatus;
   note: string;
-  createdAt: string;
 }
-
-export type StudentDraft = Omit<Student, "createdAt">;
 
 export interface Course {
   id: string;

@@ -1,9 +1,14 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { studentRepository } from "../services/studentRepository";
+import { useSession } from "../hooks/useSession";
+import { domainRepository, type LoadedDomain } from "../services/domain/repository";
+import { selectStudent, selectVisibleStudents } from "../services/domain/selectors";
 import type { Student, StudentDraft, StudentStatus } from "../types";
+import type { DomainSnapshot } from "../types/domain";
 
-interface StudentContextValue {
+interface DomainContextValue {
+  snapshot: DomainSnapshot;
+  persistenceWarning: string | null;
   students: Student[];
   addStudent: (draft: StudentDraft) => Student;
   updateStudent: (draft: StudentDraft) => void;
@@ -12,39 +17,61 @@ interface StudentContextValue {
   getStudent: (id: string) => Student | undefined;
 }
 
-const StudentContext = createContext<StudentContextValue | null>(null);
+const DomainContext = createContext<DomainContextValue | null>(null);
 
 export function StudentProvider({ children }: { children: ReactNode }) {
-  const [students, setStudents] = useState<Student[]>(() => studentRepository.getAll());
+  const { user } = useSession();
+  const [loaded, setLoaded] = useState<LoadedDomain>(() => domainRepository.load());
+  const actorId = user?.id ?? "system";
 
-  const value = useMemo<StudentContextValue>(() => {
+  const value = useMemo<DomainContextValue>(() => {
+    function commit(snapshot: DomainSnapshot) {
+      if (loaded.canPersist) domainRepository.save(snapshot);
+      setLoaded({ snapshot, warning: loaded.warning, canPersist: loaded.canPersist });
+    }
+
     return {
-      students,
+      snapshot: loaded.snapshot,
+      persistenceWarning: loaded.warning,
+      students: selectVisibleStudents(loaded.snapshot),
       addStudent: (draft) => {
-        const next = studentRepository.add(students, draft);
-        setStudents(next);
-        const created = next.find((student) => student.id === draft.id);
-        if (!created) throw new Error("Student was not saved.");
-        return created;
+        const result = domainRepository.createStudent(loaded.snapshot, draft, actorId);
+        commit(result.snapshot);
+        return result.student;
       },
       updateStudent: (draft) => {
-        setStudents(studentRepository.update(students, draft));
+        commit(domainRepository.updateStudent(loaded.snapshot, draft, actorId));
       },
       setStudentStatus: (id, status) => {
-        setStudents(studentRepository.setStatus(students, id, status));
+        commit(domainRepository.setStudentStatus(loaded.snapshot, id, status, actorId));
       },
       resetDemoData: () => {
-        setStudents(studentRepository.reset());
+        setLoaded({ snapshot: domainRepository.reset(), warning: null, canPersist: true });
       },
-      getStudent: (id) => students.find((student) => student.id === id),
+      getStudent: (id) => selectStudent(loaded.snapshot, id),
     };
-  }, [students]);
+  }, [actorId, loaded]);
 
-  return <StudentContext.Provider value={value}>{children}</StudentContext.Provider>;
+  return <DomainContext.Provider value={value}>{children}</DomainContext.Provider>;
 }
 
-export function useStudents(): StudentContextValue {
-  const context = useContext(StudentContext);
-  if (!context) throw new Error("useStudents must be used within StudentProvider");
+export function useDomain(): DomainContextValue {
+  const context = useContext(DomainContext);
+  if (!context) throw new Error("useDomain must be used within StudentProvider");
   return context;
+}
+
+export function useStudents(): Pick<
+  DomainContextValue,
+  "students" | "addStudent" | "updateStudent" | "setStudentStatus" | "resetDemoData" | "getStudent"
+> {
+  const domain = useDomain();
+  return {
+    students: domain.students,
+    addStudent: domain.addStudent,
+    updateStudent: domain.updateStudent,
+    setStudentStatus: domain.setStudentStatus,
+    resetDemoData: domain.resetDemoData,
+    getStudent: domain.getStudent,
+  };
 }

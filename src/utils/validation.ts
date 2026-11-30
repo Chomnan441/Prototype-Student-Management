@@ -19,9 +19,7 @@ export function validateStudentDraft(draft: StudentDraft): StudentFormErrors {
     errors.firstName = `First name must be ${NAME_LIMIT} characters or fewer.`;
   }
 
-  if (!lastName) {
-    errors.lastName = "Last name is required.";
-  } else if (lastName.length > NAME_LIMIT) {
+  if (lastName.length > NAME_LIMIT) {
     errors.lastName = `Last name must be ${NAME_LIMIT} characters or fewer.`;
   }
 

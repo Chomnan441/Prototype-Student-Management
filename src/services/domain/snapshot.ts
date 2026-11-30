@@ -1,0 +1,272 @@
+import { COURSES, ENROLLMENTS } from "../../data/academicRecords";
+import { SEED_STUDENTS } from "../../data/seedStudents";
+import { DEMO_USERS } from "../../data/staffUsers";
+import type { Student } from "../../types";
+import type { DomainSnapshot, StudentCourse } from "../../types/domain";
+import { newAudit } from "./audit";
+import type { LegacyStudentRow } from "./legacyStudents";
+
+const MIGRATION_ACTOR = "migration";
+
+function hoursToMinutes(hours: number): number {
+  return hours * 60;
+}
+
+function upgradeStudent(row: LegacyStudentRow): Student {
+  return {
+    id: row.id,
+    studentCode: row.id,
+    firstName: row.firstName,
+    nickname: row.nickname,
+    lastName: row.lastName,
+    parentName: row.parentName,
+    phone: row.phone,
+    registrationDate: row.registrationDate,
+    status: row.status,
+    note: row.note,
+    createdAt: row.createdAt,
+    createdBy: MIGRATION_ACTOR,
+    updatedAt: row.createdAt,
+    updatedBy: MIGRATION_ACTOR,
+    deletedAt: null,
+    deletedBy: null,
+  };
+}
+
+function course(partial: Omit<StudentCourse, keyof ReturnType<typeof newAudit>>): StudentCourse {
+  return { ...partial, ...newAudit(MIGRATION_ACTOR, "2026-11-01T02:00:00.000Z") };
+}
+
+/**
+ * Builds the first domain snapshot.
+ * Legacy remainingSessions are copied unchanged and are not converted into minutes.
+ */
+export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): DomainSnapshot {
+  const source = legacyStudents ?? SEED_STUDENTS;
+  const students = source.map((row) => upgradeStudent(row));
+  const audit = newAudit(MIGRATION_ACTOR, "2026-11-01T02:00:00.000Z");
+
+  const mathCourse1 = course({
+    id: "SC-STU0001-MATH-1",
+    studentId: "STU-0001",
+    subjectId: "SUB-MATH",
+    courseNumber: 1,
+    targetHours: 20,
+    firstLearningDate: "2025-06-02",
+    expiryDate: "2026-06-01",
+    lifecycleStatus: "active",
+    purchasedMainMinutes: hoursToMinutes(20),
+    purchasedAdditionalMinutes: hoursToMinutes(2),
+    rateVersionId: "RATE-MATH-2026",
+  });
+  const mathCourse2 = course({
+    id: "SC-STU0001-MATH-2",
+    studentId: "STU-0001",
+    subjectId: "SUB-MATH",
+    courseNumber: 2,
+    targetHours: 10,
+    firstLearningDate: null,
+    expiryDate: "2026-12-01",
+    lifecycleStatus: "open",
+    purchasedMainMinutes: hoursToMinutes(10),
+    purchasedAdditionalMinutes: 0,
+    rateVersionId: "RATE-MATH-2026",
+  });
+  const englishCourse = course({
+    id: "SC-STU0002-ENG-1",
+    studentId: "STU-0002",
+    subjectId: "SUB-ENG",
+    courseNumber: 1,
+    targetHours: 20,
+    firstLearningDate: "2025-01-10",
+    expiryDate: "2026-01-09",
+    lifecycleStatus: "active",
+    purchasedMainMinutes: hoursToMinutes(20),
+    purchasedAdditionalMinutes: 0,
+    rateVersionId: "RATE-ENG-2026",
+  });
+
+  return {
+    version: 1,
+    students,
+    staffUsers: DEMO_USERS.map((user) => ({
+      ...user,
+      ...newAudit(MIGRATION_ACTOR, "2026-01-01T02:00:00.000Z"),
+    })),
+    staffPermissions: [
+      { id: "PERM-ADMIN-STUDENTS", staffUserId: "admin-1", code: "students.write", ...audit },
+      { id: "PERM-STAFF-STUDENTS", staffUserId: "staff-1", code: "students.write", ...audit },
+    ],
+    subjects: [
+      { id: "SUB-MATH", name: "Mathematics", ...audit },
+      { id: "SUB-ENG", name: "English", ...audit },
+    ],
+    studentCourses: [mathCourse1, mathCourse2, englishCourse],
+    openingBalances: [
+      {
+        id: "OPEN-STU0001-MATH-1",
+        studentCourseId: mathCourse1.id,
+        mainMinutes: 120,
+        additionalMinutes: 0,
+        note: "Manual opening balance. Legacy remainingSessions were not converted into hours.",
+        ...audit,
+      },
+    ],
+    classSessions: [
+      {
+        id: "SES-DEMO-1",
+        date: "2026-11-24",
+        startTime: "16:00",
+        endTime: "17:30",
+        staffUserIds: ["staff-1", "admin-1"],
+        ...audit,
+      },
+    ],
+    classStudents: [
+      { id: "CS-DEMO-1", classSessionId: "SES-DEMO-1", studentId: "STU-0001", ...audit },
+      { id: "CS-DEMO-2", classSessionId: "SES-DEMO-1", studentId: "STU-0002", ...audit },
+    ],
+    learningRecords: [
+      {
+        id: "LR-DEMO-1",
+        classStudentId: "CS-DEMO-1",
+        subjectId: "SUB-MATH",
+        startTime: "16:00",
+        endTime: "17:30",
+        durationMinutes: 90,
+        attendanceStatusId: "ATT-PRESENT",
+        learningMode: "in_room",
+        staffUserIds: ["staff-1"],
+        ...audit,
+      },
+      {
+        id: "LR-DEMO-2",
+        classStudentId: "CS-DEMO-1",
+        subjectId: "SUB-MATH",
+        startTime: "17:30",
+        endTime: "18:00",
+        durationMinutes: 30,
+        attendanceStatusId: "ATT-PRESENT",
+        learningMode: "in_room",
+        staffUserIds: ["staff-1"],
+        ...audit,
+      },
+      {
+        id: "LR-DEMO-3",
+        classStudentId: "CS-DEMO-2",
+        subjectId: "SUB-ENG",
+        startTime: "16:00",
+        endTime: "17:00",
+        durationMinutes: 60,
+        attendanceStatusId: "ATT-PRESENT",
+        learningMode: "online",
+        staffUserIds: ["admin-1"],
+        ...audit,
+      },
+    ],
+    courseHourAllocations: [
+      {
+        id: "ALLOC-1",
+        learningRecordId: "LR-DEMO-1",
+        studentCourseId: mathCourse1.id,
+        hourKind: "main",
+        minutes: 60,
+        ...audit,
+      },
+      {
+        id: "ALLOC-2",
+        learningRecordId: "LR-DEMO-1",
+        studentCourseId: mathCourse2.id,
+        hourKind: "main",
+        minutes: 30,
+        ...audit,
+      },
+      {
+        id: "ALLOC-3",
+        learningRecordId: "LR-DEMO-2",
+        studentCourseId: mathCourse1.id,
+        hourKind: "additional",
+        minutes: 30,
+        ...audit,
+      },
+    ],
+    attendanceStatuses: [
+      { id: "ATT-PRESENT", code: "present", label: "Present", ...audit },
+      { id: "ATT-ABSENT", code: "absent", label: "Absent", ...audit },
+      { id: "ATT-LATE", code: "late", label: "Late", ...audit },
+      { id: "ATT-CANCELLED", code: "cancelled", label: "Cancelled", ...audit },
+    ],
+    rateTables: [
+      { id: "RT-MATH", subjectId: "SUB-MATH", name: "Mathematics standard", ...audit },
+      { id: "RT-ENG", subjectId: "SUB-ENG", name: "English standard", ...audit },
+    ],
+    rateVersions: [
+      { id: "RATE-MATH-2026", rateTableId: "RT-MATH", effectiveFrom: "2026-01-01", pricePerHourSatang: 45000, ...audit },
+      { id: "RATE-ENG-2026", rateTableId: "RT-ENG", effectiveFrom: "2026-01-01", pricePerHourSatang: 40000, ...audit },
+    ],
+    studentRateOverrides: [
+      { id: "OVR-STU0001-MATH", studentId: "STU-0001", subjectId: "SUB-MATH", rateVersionId: "RATE-MATH-2026", ...audit },
+    ],
+    discounts: [{ id: "DISC-500", name: "Synthetic sibling discount", amountSatang: 5000, ...audit }],
+    invoices: [{ id: "INV-DEMO-1", studentId: "STU-0001", issuedAt: "2026-11-01T02:00:00.000Z", ...audit }],
+    invoiceItems: [
+      {
+        id: "INV-ITEM-1",
+        invoiceId: "INV-DEMO-1",
+        studentCourseId: mathCourse1.id,
+        description: "Mathematics course 1",
+        amountSatang: 900000,
+        ...audit,
+      },
+      {
+        id: "INV-ITEM-2",
+        invoiceId: "INV-DEMO-1",
+        studentCourseId: mathCourse2.id,
+        description: "Mathematics course 2",
+        amountSatang: 450000,
+        ...audit,
+      },
+    ],
+    payments: [
+      {
+        id: "PAY-DEMO-1",
+        studentId: "STU-0001",
+        paidAt: "2026-11-02T02:00:00.000Z",
+        amountSatang: 100000,
+        discountId: "DISC-500",
+        ...audit,
+      },
+    ],
+    paymentAllocations: [
+      { id: "PAY-ALLOC-1", paymentId: "PAY-DEMO-1", studentCourseId: mathCourse1.id, amountSatang: 60000, ...audit },
+      { id: "PAY-ALLOC-2", paymentId: "PAY-DEMO-1", studentCourseId: mathCourse2.id, amountSatang: 40000, ...audit },
+    ],
+    receipts: [
+      {
+        id: "RCPT-DEMO-1",
+        paymentId: "PAY-DEMO-1",
+        receiptCode: "RCPT-2026-0001",
+        issuedAt: "2026-11-02T02:00:00.000Z",
+        amountSatang: 100000,
+        studentNameSnapshot: "Ananda Chaiyaporn",
+        summarySnapshot: "Mathematics course 1: 600.00 THB; Mathematics course 2: 400.00 THB",
+        ...audit,
+      },
+    ],
+    auditLogs: [
+      {
+        id: "LOG-MIGRATION",
+        entityType: "DomainSnapshot",
+        entityId: "ssms.domain.v1",
+        action: "migrated",
+        at: new Date().toISOString(),
+        actorId: MIGRATION_ACTOR,
+        summary: legacyStudents
+          ? "Copied existing student rows into the domain snapshot. IDs and student codes were preserved. remainingSessions were not converted."
+          : "Created the domain snapshot from the fictional seed. remainingSessions were not converted.",
+      },
+    ],
+    legacyCourses: COURSES.map((item) => ({ ...item })),
+    legacyEnrollments: ENROLLMENTS.map((item) => ({ ...item, unit: "sessions" as const })),
+  };
+}

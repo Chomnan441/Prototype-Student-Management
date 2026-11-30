@@ -35,7 +35,7 @@ export function StudentTable({ students, onEdit, onChangeStatus }: StudentTableP
             const name = fullName(student.firstName, student.lastName);
             return (
               <tr key={student.id} className="hover:bg-slate-50/80">
-                <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">{student.id}</td>
+                <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">{student.studentCode}</td>
                 <td className="px-4 py-3">
                   <Link
                     to={`/students/${student.id}`}

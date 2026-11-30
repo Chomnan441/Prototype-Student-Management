@@ -41,7 +41,8 @@ These are visible gaps. They are not confirmed requirements.
 
 - The contents of Requirement V0.4 were not attached to this audit.
 - Course, schedule, attendance, and course-history tabs are generated from `src/data/academicRecords.ts`. They are not stored, not editable, and do not change when a student is edited.
-- Enrollment progress is `remainingSessions`, not purchased or used hours. No client rule says which unit is correct.
+- Phase 01 stores purchased and used learning time as integer minutes on sequential courses, and keeps legacy `remainingSessions` as a session count. No client rule says the legacy count should be converted, so it is not converted.
+- Course lifecycle names and learning-mode names used in the snapshot are prototype labels, not a confirmed vocabulary.
 - Attendance statuses in the type model are `present`, `absent`, `late`, and `cancelled`. Whether `late` remains is unconfirmed.
 - There is no price, package, receipt, room, or staff-availability model.
 - Permission differences between admin and staff are not enforced. Both roles can manage every student.

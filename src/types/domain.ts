@@ -1,0 +1,214 @@
+import type { AuditFields, EnrollmentStatus, Role, Student } from "./index";
+
+export const TARGET_HOURS = [10, 20, 30, 40] as const;
+export type TargetHours = (typeof TARGET_HOURS)[number];
+export const DEFAULT_TARGET_HOURS: TargetHours = 20;
+
+/** Prototype labels. The client has not confirmed the course lifecycle vocabulary. */
+export type CourseLifecycleStatus = "open" | "active" | "completed" | "expired";
+
+/** Prototype labels. The client has not confirmed learning-mode names. */
+export type LearningMode = "in_room" | "online";
+
+export type HourKind = "main" | "additional";
+
+export interface StaffUserRecord extends AuditFields {
+  id: string;
+  name: string;
+  role: Role;
+  email: string;
+}
+
+export interface StaffPermission extends AuditFields {
+  id: string;
+  staffUserId: string;
+  code: string;
+}
+
+export interface Subject extends AuditFields {
+  id: string;
+  name: string;
+}
+
+export interface StudentCourse extends AuditFields {
+  id: string;
+  studentId: string;
+  subjectId: string;
+  courseNumber: number;
+  targetHours: TargetHours;
+  firstLearningDate: string | null;
+  expiryDate: string | null;
+  lifecycleStatus: CourseLifecycleStatus;
+  purchasedMainMinutes: number;
+  purchasedAdditionalMinutes: number;
+  rateVersionId: string | null;
+}
+
+export interface CourseOpeningBalance extends AuditFields {
+  id: string;
+  studentCourseId: string;
+  mainMinutes: number;
+  additionalMinutes: number;
+  note: string;
+}
+
+export interface ClassSession extends AuditFields {
+  id: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  staffUserIds: string[];
+}
+
+export interface ClassStudent extends AuditFields {
+  id: string;
+  classSessionId: string;
+  studentId: string;
+}
+
+export interface LearningRecord extends AuditFields {
+  id: string;
+  classStudentId: string;
+  subjectId: string;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  attendanceStatusId: string;
+  learningMode: LearningMode;
+  staffUserIds: string[];
+}
+
+export interface CourseHourAllocation extends AuditFields {
+  id: string;
+  learningRecordId: string;
+  studentCourseId: string;
+  hourKind: HourKind;
+  minutes: number;
+}
+
+export interface AttendanceStatusDefinition extends AuditFields {
+  id: string;
+  code: string;
+  label: string;
+}
+
+export interface RateTable extends AuditFields {
+  id: string;
+  subjectId: string;
+  name: string;
+}
+
+export interface RateVersion extends AuditFields {
+  id: string;
+  rateTableId: string;
+  effectiveFrom: string;
+  pricePerHourSatang: number;
+}
+
+export interface StudentRateOverride extends AuditFields {
+  id: string;
+  studentId: string;
+  subjectId: string;
+  rateVersionId: string;
+}
+
+export interface Discount extends AuditFields {
+  id: string;
+  name: string;
+  amountSatang: number;
+}
+
+export interface Invoice extends AuditFields {
+  id: string;
+  studentId: string;
+  issuedAt: string;
+}
+
+export interface InvoiceItem extends AuditFields {
+  id: string;
+  invoiceId: string;
+  studentCourseId: string;
+  description: string;
+  amountSatang: number;
+}
+
+export interface Payment extends AuditFields {
+  id: string;
+  studentId: string;
+  paidAt: string;
+  amountSatang: number;
+  discountId: string | null;
+}
+
+export interface PaymentAllocation extends AuditFields {
+  id: string;
+  paymentId: string;
+  studentCourseId: string;
+  amountSatang: number;
+}
+
+export interface Receipt extends AuditFields {
+  id: string;
+  paymentId: string;
+  receiptCode: string;
+  issuedAt: string;
+  amountSatang: number;
+  studentNameSnapshot: string;
+  summarySnapshot: string;
+}
+
+export interface AuditLog {
+  id: string;
+  entityType: string;
+  entityId: string;
+  action: string;
+  at: string;
+  actorId: string;
+  summary: string;
+}
+
+/** Preserved catalog rows. These are not hour-based courses. */
+export interface LegacyCourse {
+  id: string;
+  name: string;
+  instructor: string;
+  subject: string;
+}
+
+/** Preserved enrollment rows. remainingSessions is a session count, not minutes or hours. */
+export interface LegacyEnrollment {
+  id: string;
+  studentId: string;
+  courseId: string;
+  enrollmentDate: string;
+  remainingSessions: number;
+  status: EnrollmentStatus;
+  unit: "sessions";
+}
+
+export interface DomainSnapshot {
+  version: 1;
+  students: Student[];
+  staffUsers: StaffUserRecord[];
+  staffPermissions: StaffPermission[];
+  subjects: Subject[];
+  studentCourses: StudentCourse[];
+  openingBalances: CourseOpeningBalance[];
+  classSessions: ClassSession[];
+  classStudents: ClassStudent[];
+  learningRecords: LearningRecord[];
+  courseHourAllocations: CourseHourAllocation[];
+  attendanceStatuses: AttendanceStatusDefinition[];
+  rateTables: RateTable[];
+  rateVersions: RateVersion[];
+  studentRateOverrides: StudentRateOverride[];
+  discounts: Discount[];
+  invoices: Invoice[];
+  invoiceItems: InvoiceItem[];
+  payments: Payment[];
+  paymentAllocations: PaymentAllocation[];
+  receipts: Receipt[];
+  auditLogs: AuditLog[];
+  legacyCourses: LegacyCourse[];
+  legacyEnrollments: LegacyEnrollment[];
+}

@@ -43,6 +43,7 @@ export function StudentProfilePage() {
 
   const draft: StudentDraft = {
     id: student.id,
+    studentCode: student.studentCode,
     firstName: student.firstName,
     lastName: student.lastName,
     nickname: student.nickname,
@@ -78,7 +79,7 @@ export function StudentProfilePage() {
             </h1>
             <p className="mt-1 text-sm text-slate-500">Nickname: {displayValue(student.nickname)}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium text-slate-700">{student.id}</span>
+              <span className="text-sm font-medium text-slate-700">{student.studentCode}</span>
               <StudentStatusBadge status={student.status} />
             </div>
           </div>

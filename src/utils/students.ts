@@ -31,6 +31,7 @@ export function filterAndSortStudents(
     if (!needle) return true;
     const haystack = [
       student.id,
+      student.studentCode,
       student.firstName,
       student.lastName,
       student.nickname,

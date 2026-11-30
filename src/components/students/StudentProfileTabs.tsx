@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import { CalendarDays, ClipboardList, GraduationCap, History, UserRound } from "lucide-react";
+import { useDomain } from "../../hooks/useDomain";
 import {
-  getAttendance,
-  getCourseHistory,
-  getCurrentCourses,
-  getSchedule,
-} from "../../data/academicRecords";
+  selectLegacyAttendance,
+  selectLegacyCourseHistory,
+  selectLegacyCurrentCourses,
+  selectLegacySchedule,
+} from "../../services/domain/selectors";
 import type { AttendanceStatus, Student } from "../../types";
 import { cn } from "../../utils/cn";
 import { displayValue, formatDate, formatTimeRange } from "../../utils/format";
@@ -24,10 +25,11 @@ const TABS: Array<{ id: TabId; label: string }> = [
 
 export function StudentProfileTabs({ student }: { student: Student }) {
   const [active, setActive] = useState<TabId>("overview");
-  const courses = getCurrentCourses(student.id);
-  const history = getCourseHistory(student.id);
-  const schedule = getSchedule(student.id);
-  const attendance = getAttendance(student.id);
+  const { snapshot } = useDomain();
+  const courses = selectLegacyCurrentCourses(snapshot, student.id);
+  const history = selectLegacyCourseHistory(snapshot, student.id);
+  const schedule = selectLegacySchedule(snapshot, student.id);
+  const attendance = selectLegacyAttendance(snapshot, student.id);
 
   const counts: Partial<Record<TabId, number>> = {
     courses: courses.length,
@@ -221,9 +223,9 @@ export function StudentProfileTabs({ student }: { student: Student }) {
 function Overview({ student }: { student: Student }) {
   const items = [
     { label: "First name", value: student.firstName },
-    { label: "Last name", value: student.lastName },
+    { label: "Last name", value: displayValue(student.lastName) },
     { label: "Nickname", value: displayValue(student.nickname) },
-    { label: "Student ID", value: student.id },
+    { label: "Student ID", value: student.studentCode },
     { label: "Parent name", value: displayValue(student.parentName) },
     { label: "Phone number", value: displayValue(student.phone) },
     { label: "Registration date", value: formatDate(student.registrationDate) },

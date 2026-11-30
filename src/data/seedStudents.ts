@@ -1,4 +1,5 @@
-import type { Student, StudentStatus } from "../types";
+import type { StudentStatus } from "../types";
+import type { LegacyStudentRow } from "../services/domain/legacyStudents";
 
 function student(
   sequence: number,
@@ -10,7 +11,7 @@ function student(
   registrationDate: string,
   status: StudentStatus,
   note: string,
-): Student {
+): LegacyStudentRow {
   return {
     id: `STU-${String(sequence).padStart(4, "0")}`,
     firstName,
@@ -26,7 +27,7 @@ function student(
 }
 
 /** Fictional students for the staff prototype. Contact details are not real. */
-export const SEED_STUDENTS: Student[] = [
+export const SEED_STUDENTS: LegacyStudentRow[] = [
   student(1, "Ananda", "Chaiyaporn", "Nong", "Malee Chaiyaporn", "081-203-4401", "2024-06-12", "active", "Prefers Saturday morning classes."),
   student(2, "Busara", "Thongchai", "Bam", "Somsak Thongchai", "081-203-4402", "2024-08-03", "active", "Sensitive to chalk dust. Seat near a window when possible."),
   student(3, "Chaiwat", "Rattanakul", "Win", "Nittaya Rattanakul", "081-203-4403", "2024-09-19", "active", ""),
