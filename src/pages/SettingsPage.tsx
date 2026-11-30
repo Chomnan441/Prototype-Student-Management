@@ -1,18 +1,25 @@
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useSession } from "../hooks/useSession";
 import { useDomain } from "../hooks/useDomain";
 import { useStudents } from "../hooks/useStudents";
 import { useToast } from "../hooks/useToast";
+import { formatStudentCode } from "../services/domain/studentCodes";
 
 export function SettingsPage() {
   const { user } = useSession();
   const { resetDemoData } = useStudents();
-  const { persistenceWarning } = useDomain();
+  const { persistenceWarning, snapshot, updateStudentCodeSettings } = useDomain();
   const { pushToast } = useToast();
   const navigate = useNavigate();
   const [confirmReset, setConfirmReset] = useState(false);
+  const settings = snapshot.studentCodeSettings;
+  const [prefix, setPrefix] = useState(settings.prefix);
+  const [sequenceWidth, setSequenceWidth] = useState(String(settings.sequenceWidth));
+  const [nextSequence, setNextSequence] = useState(String(settings.nextSequence));
+  const [settingsError, setSettingsError] = useState("");
 
   function reset() {
     resetDemoData();
@@ -46,6 +53,59 @@ export function SettingsPage() {
             <dd className="mt-1 text-sm text-slate-900">{user?.email}</dd>
           </div>
         </dl>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-slate-900">Student code sequence</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+          New student codes join the prefix to the next sequence. The digits are stored as configured values and are not given a meaning here.
+          The next code with the values below is {formatStudentCode(
+            {
+              prefix: prefix || settings.prefix,
+              sequenceWidth: Number(sequenceWidth) || settings.sequenceWidth,
+              nextSequence: Number(nextSequence) || settings.nextSequence,
+            },
+            Number(nextSequence) || settings.nextSequence,
+          )}.
+        </p>
+        <form
+          className="mt-4 grid gap-4 sm:grid-cols-3"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            try {
+              updateStudentCodeSettings({
+                prefix,
+                sequenceWidth: Number(sequenceWidth),
+                nextSequence: Number(nextSequence),
+              });
+              setSettingsError("");
+              pushToast("Student code sequence saved.");
+            } catch (caught) {
+              const message = caught instanceof Error ? caught.message : "The sequence could not be saved.";
+              setSettingsError(message);
+              pushToast(message, "error");
+            }
+          }}
+        >
+          <label className="block text-sm font-medium text-slate-700" htmlFor="code-prefix">
+            Prefix
+            <input id="code-prefix" className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" value={prefix} onChange={(event) => setPrefix(event.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700" htmlFor="code-width">
+            Sequence width
+            <input id="code-width" inputMode="numeric" className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" value={sequenceWidth} onChange={(event) => setSequenceWidth(event.target.value)} />
+          </label>
+          <label className="block text-sm font-medium text-slate-700" htmlFor="code-next">
+            Next sequence
+            <input id="code-next" inputMode="numeric" className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" value={nextSequence} onChange={(event) => setNextSequence(event.target.value)} />
+          </label>
+          {settingsError ? <p className="text-sm text-rose-600 sm:col-span-3">{settingsError}</p> : null}
+          <div className="sm:col-span-3">
+            <button type="submit" className="inline-flex h-10 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white outline-none hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">
+              Save sequence
+            </button>
+          </div>
+        </form>
       </section>
 
       {persistenceWarning ? (

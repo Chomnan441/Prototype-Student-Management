@@ -18,6 +18,29 @@ export function selectVisibleStudents(snapshot: DomainSnapshot): Student[] {
   return snapshot.students.filter((student) => student.deletedAt === null);
 }
 
+export function selectDeletedStudents(snapshot: DomainSnapshot): Student[] {
+  return snapshot.students.filter((student) => student.deletedAt !== null);
+}
+
+export interface StudentListFacts {
+  courseCount: number;
+  paymentCount: number;
+  outstandingBalanceSatang: number | null;
+  prepaidCreditSatang: number | null;
+}
+
+export function selectStudentListFacts(snapshot: DomainSnapshot, studentId: string): StudentListFacts {
+  const courseCount = snapshot.studentCourses.filter((course) => course.studentId === studentId && course.deletedAt === null).length;
+  const paymentCount = snapshot.payments.filter((payment) => payment.studentId === studentId && payment.deletedAt === null).length;
+  const finance = snapshot.studentFinanceOpenings.find((row) => row.studentId === studentId && row.deletedAt === null);
+  return {
+    courseCount,
+    paymentCount,
+    outstandingBalanceSatang: finance?.outstandingBalanceSatang ?? null,
+    prepaidCreditSatang: finance?.prepaidCreditSatang ?? null,
+  };
+}
+
 export function selectStudent(snapshot: DomainSnapshot, id: string): Student | undefined {
   return selectVisibleStudents(snapshot).find((student) => student.id === id);
 }
@@ -115,6 +138,11 @@ export function selectCourseHourBalance(snapshot: DomainSnapshot, studentCourseI
   const openingAdditionalMinutes = opening.reduce((sum, item) => sum + item.additionalMinutes, 0);
   const allocatedMainMinutes = allocatedMinutes(snapshot.courseHourAllocations, studentCourseId, "main");
   const allocatedAdditionalMinutes = allocatedMinutes(snapshot.courseHourAllocations, studentCourseId, "additional");
+  const progress = (snapshot.courseProgressOpenings ?? []).filter(
+    (item) => item.deletedAt === null && item.studentCourseId === studentCourseId,
+  );
+  const completedMainMinutes = progress.reduce((sum, item) => sum + item.completedMainMinutes, 0);
+  const completedAdditionalMinutes = progress.reduce((sum, item) => sum + item.completedAdditionalMinutes, 0);
   return {
     purchasedMainMinutes: course.purchasedMainMinutes,
     purchasedAdditionalMinutes: course.purchasedAdditionalMinutes,
@@ -122,8 +150,9 @@ export function selectCourseHourBalance(snapshot: DomainSnapshot, studentCourseI
     openingAdditionalMinutes,
     allocatedMainMinutes,
     allocatedAdditionalMinutes,
-    remainingMainMinutes: course.purchasedMainMinutes + openingMainMinutes - allocatedMainMinutes,
-    remainingAdditionalMinutes: course.purchasedAdditionalMinutes + openingAdditionalMinutes - allocatedAdditionalMinutes,
+    remainingMainMinutes: course.purchasedMainMinutes + openingMainMinutes - allocatedMainMinutes - completedMainMinutes,
+    remainingAdditionalMinutes:
+      course.purchasedAdditionalMinutes + openingAdditionalMinutes - allocatedAdditionalMinutes - completedAdditionalMinutes,
   };
 }
 

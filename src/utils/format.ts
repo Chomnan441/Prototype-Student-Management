@@ -37,6 +37,22 @@ export function fullName(firstName: string, lastName: string): string {
   return `${firstName} ${lastName}`.trim();
 }
 
+/** Roster name. Surname stays off this label. */
+export function displayName(nickname: string, firstName: string): string {
+  return [nickname.trim(), firstName.trim()].filter((part) => part.length > 0).join(" ");
+}
+
+export function displayInitials(nickname: string, firstName: string): string {
+  const nick = nickname.trim().charAt(0);
+  const first = firstName.trim().charAt(0);
+  const letters = nick && nick.toLowerCase() !== first.toLowerCase() ? `${nick}${first}` : first;
+  return letters.toUpperCase() || "ST";
+}
+
+export function formatSatang(satang: number): string {
+  return new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(satang / 100);
+}
+
 export function initials(firstName: string, lastName: string): string {
   const first = firstName.trim().charAt(0);
   const last = lastName.trim().charAt(0);
@@ -51,14 +67,6 @@ export function avatarClass(id: string): string {
 export function displayValue(value: string): string {
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : "—";
-}
-
-export function nextStudentId(existingIds: string[]): string {
-  const max = existingIds.reduce((highest, id) => {
-    const numeric = Number(id.replace(/\D/g, ""));
-    return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest;
-  }, 0);
-  return `STU-${String(max + 1).padStart(4, "0")}`;
 }
 
 export function normalizePhone(input: string): string {

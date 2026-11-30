@@ -3,10 +3,12 @@ import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../../
 import type { ClassSession, DomainSnapshot, LearningRecord, StaffPermission, StaffUserRecord } from "../../types/domain";
 import type { KeyValueStore } from "../storage";
 import { browserStore } from "../storage";
-import { assertCan, assertCanEditClassSession, assertCanEditLearningRecord, type PermissionCode } from "./access";
+import { actorAccount, assertCan, assertCanEditClassSession, assertCanEditLearningRecord, type PermissionCode } from "./access";
 import { newAudit, touchAudit } from "./audit";
 import { notifyDomainChanged } from "./events";
 import type { LegacyStudentRow } from "./legacyStudents";
+import { createExistingStudentRecord, createStudentRecord, type ExistingStudentExtras } from "./existingStudent";
+import { remapStudentIdentity } from "./studentIdentity";
 import { buildSnapshot } from "./snapshot";
 import { studentRepository } from "../studentRepository";
 import { normalizePhone } from "../../utils/format";
@@ -167,9 +169,20 @@ export const domainRepository = {
       try {
         const parsed: unknown = JSON.parse(raw);
         if (isSnapshot(parsed)) {
-          const upgraded = upgradeAccounts(parsed);
-          if (upgraded.changed) store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(upgraded.snapshot));
-          return { snapshot: upgraded.snapshot, warning: null, canPersist: true };
+          const accounts = upgradeAccounts(parsed);
+          const identity = remapStudentIdentity(accounts.snapshot);
+          const snapshot = identity.changed
+            ? withLog(
+                identity.snapshot,
+                "migration",
+                "student",
+                "directory",
+                "student-identity",
+                "Assigned internal ids and student codes. Financial records were kept.",
+              )
+            : identity.snapshot;
+          if (accounts.changed || identity.changed) store.setItem(DOMAIN_STORAGE_KEY, JSON.stringify(snapshot));
+          return { snapshot, warning: null, canPersist: true };
         }
       } catch {
         // Fall through to the non-destructive warning path.
@@ -304,24 +317,52 @@ export const domainRepository = {
 
   createStudent(snapshot: DomainSnapshot, draft: StudentDraft, actorId: string): { snapshot: DomainSnapshot; student: Student } {
     assertCan(snapshot, actorId, "students.create");
-    const studentCode = draft.studentCode.trim();
-    if (snapshot.students.some((student) => student.studentCode === studentCode && student.deletedAt === null)) {
-      throw new Error("That student code is already in use.");
-    }
-    const student: Student = {
-      id: crypto.randomUUID(),
-      studentCode,
-      firstName: draft.firstName.trim(),
-      lastName: draft.lastName.trim(),
-      nickname: draft.nickname.trim(),
-      parentName: draft.parentName.trim(),
-      phone: draft.phone.trim() ? normalizePhone(draft.phone) : "",
-      registrationDate: draft.registrationDate,
-      status: draft.status,
-      note: draft.note.trim(),
-      ...newAudit(actorId),
+    return createStudentRecord(snapshot, draft, actorId);
+  },
+
+  createExistingStudent(
+    snapshot: DomainSnapshot,
+    draft: StudentDraft,
+    extras: ExistingStudentExtras,
+    actorId: string,
+  ): { snapshot: DomainSnapshot; student: Student } {
+    assertCan(snapshot, actorId, "students.create");
+    const result = createExistingStudentRecord(snapshot, draft, extras, actorId);
+    return {
+      student: result.student,
+      snapshot: withLog(
+        result.snapshot,
+        actorId,
+        "student",
+        result.student.id,
+        "create-existing",
+        `Added existing student ${result.student.studentCode}.`,
+      ),
     };
-    return { snapshot: { ...snapshot, students: [...snapshot.students, student] }, student };
+  },
+
+  updateStudentCodeSettings(
+    snapshot: DomainSnapshot,
+    settings: DomainSnapshot["studentCodeSettings"],
+    actorId: string,
+  ): DomainSnapshot {
+    assertCan(snapshot, actorId, "settings.manage");
+    const prefix = settings.prefix.trim();
+    if (!prefix || prefix.length > 12) throw new Error("Enter a student code prefix.");
+    if (!Number.isInteger(settings.sequenceWidth) || settings.sequenceWidth < 1 || settings.sequenceWidth > 12) {
+      throw new Error("Sequence width must be a whole number from 1 to 12.");
+    }
+    if (!Number.isInteger(settings.nextSequence) || settings.nextSequence < 1) {
+      throw new Error("The next sequence must be a whole number of 1 or more.");
+    }
+    return withLog(
+      { ...snapshot, studentCodeSettings: { prefix, sequenceWidth: settings.sequenceWidth, nextSequence: settings.nextSequence } },
+      actorId,
+      "student_code_settings",
+      "settings",
+      "update",
+      "Updated the student code prefix and sequence.",
+    );
   },
 
   updateStudent(snapshot: DomainSnapshot, draft: StudentDraft, actorId: string): DomainSnapshot {
@@ -372,7 +413,29 @@ export const domainRepository = {
       "student",
       id,
       "delete",
-      `Deleted ${student.studentCode}.`,
+      `Deleted ${student.studentCode}. Financial records were kept.`,
+    );
+  },
+
+  restoreStudent(snapshot: DomainSnapshot, id: string, actorId: string): DomainSnapshot {
+    const account = actorAccount(snapshot, actorId);
+    if (!account || account.role !== "admin" || account.accountStatus !== "active") {
+      throw new Error("Only an active admin can restore a deleted student. Restore is a proposed action.");
+    }
+    const student = snapshot.students.find((row) => row.id === id && row.deletedAt !== null);
+    if (!student) throw new Error("That deleted student was not found.");
+    return withLog(
+      {
+        ...snapshot,
+        students: snapshot.students.map((row) =>
+          row.id === id ? { ...row, ...touchAudit(actorId), deletedAt: null, deletedBy: null } : row,
+        ),
+      },
+      actorId,
+      "student",
+      id,
+      "restore",
+      `Restored ${student.studentCode}. This restore action is proposed, not a confirmed rule.`,
     );
   },
 

@@ -1,5 +1,5 @@
 import type { SortKey, StatusFilter, Student } from "../types";
-import { currentYearMonth, fullName } from "./format";
+import { currentYearMonth, displayName } from "./format";
 
 export interface StudentSummary {
   total: number;
@@ -30,12 +30,11 @@ export function filterAndSortStudents(
     if (status !== "all" && student.status !== status) return false;
     if (!needle) return true;
     const haystack = [
-      student.id,
       student.studentCode,
+      student.nickname,
       student.firstName,
       student.lastName,
-      student.nickname,
-      fullName(student.firstName, student.lastName),
+      displayName(student.nickname, student.firstName),
     ]
       .join(" ")
       .toLowerCase();
@@ -47,8 +46,8 @@ export function filterAndSortStudents(
 
 function compareStudents(left: Student, right: Student, sort: SortKey): number {
   if (sort === "name-asc" || sort === "name-desc") {
-    const byName = fullName(left.firstName, left.lastName).localeCompare(
-      fullName(right.firstName, right.lastName),
+    const byName = displayName(left.nickname, left.firstName).localeCompare(
+      displayName(right.nickname, right.firstName),
       "en",
       { sensitivity: "base" },
     );

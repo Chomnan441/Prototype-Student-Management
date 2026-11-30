@@ -99,6 +99,7 @@ export type StatusFilter = "all" | StudentStatus;
 export type SortKey = "newest" | "oldest" | "name-asc" | "name-desc";
 
 export interface StudentFormErrors {
+  studentCode?: string;
   firstName?: string;
   lastName?: string;
   nickname?: string;

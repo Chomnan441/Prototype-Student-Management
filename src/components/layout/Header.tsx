@@ -5,7 +5,8 @@ import { DEMO_SWITCH_IDS, DEMO_USERS } from "../../data/staffUsers";
 import { useAccess } from "../../hooks/useAccess";
 import { useSession } from "../../hooks/useSession";
 import { useStudents } from "../../hooks/useStudents";
-import { avatarClass, fullName, initials } from "../../utils/format";
+import { avatarClass, displayName, initials } from "../../utils/format";
+import { canonicalStudentId } from "../../services/domain/studentCodes";
 import { describePath } from "../../utils/navigation";
 import { cn } from "../../utils/cn";
 import { Menu, MenuItem } from "../ui/Menu";
@@ -31,7 +32,7 @@ const INITIAL_NOTICES: Notice[] = [
     body: "Itsara Phongphit was registered on 23 Nov 2026.",
     time: "Today",
     unread: true,
-    to: "/students/STU-0032",
+    to: `/students/${canonicalStudentId("STU-0032")}`,
   },
   {
     id: "n2",
@@ -39,7 +40,7 @@ const INITIAL_NOTICES: Notice[] = [
     body: "Hataichanok Rungruang is inactive. The record was not deleted.",
     time: "Yesterday",
     unread: true,
-    to: "/students/STU-0031",
+    to: `/students/${canonicalStudentId("STU-0031")}`,
   },
   {
     id: "n3",
@@ -65,7 +66,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const roleFieldId = useId();
 
   const student = params.id ? getStudent(params.id) : undefined;
-  const studentName = student ? fullName(student.firstName, student.lastName) : undefined;
+  const studentName = student ? displayName(student.nickname, student.firstName) : undefined;
   const { pageName, crumbs } = describePath(location.pathname, studentName);
   const unreadCount = notices.filter((notice) => notice.unread).length;
 

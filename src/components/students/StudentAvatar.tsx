@@ -1,14 +1,15 @@
-import { avatarClass, initials } from "../../utils/format";
+import { avatarClass, displayInitials, initials } from "../../utils/format";
 import { cn } from "../../utils/cn";
 
 interface StudentAvatarProps {
   id: string;
   firstName: string;
   lastName: string;
+  nickname?: string;
   size?: "sm" | "lg";
 }
 
-export function StudentAvatar({ id, firstName, lastName, size = "sm" }: StudentAvatarProps) {
+export function StudentAvatar({ id, firstName, lastName, nickname = "", size = "sm" }: StudentAvatarProps) {
   return (
     <span
       className={cn(
@@ -18,7 +19,7 @@ export function StudentAvatar({ id, firstName, lastName, size = "sm" }: StudentA
       )}
       aria-hidden="true"
     >
-      {initials(firstName, lastName)}
+      {nickname.trim() ? displayInitials(nickname, firstName) : initials(firstName, lastName)}
     </span>
   );
 }

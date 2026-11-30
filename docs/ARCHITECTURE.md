@@ -84,6 +84,10 @@ Accounts live in the domain snapshot with `accountStatus`: `pending`, `active`, 
 
 The sidebar hides links the account cannot open. Each route checks the same permission. Receipt issuing is confirmed. Recording a payment and cancelling a receipt are proposed and default to off.
 
+## Phase 03 students
+
+`studentCode` is separate from the internal UUID. Relationships use the UUID. A saved snapshot whose students still use `STU-` ids is rewritten in place: ids, codes, and relationship fields change together, and payments, invoices, and receipts stay. The code prefix, width, and next sequence live on `studentCodeSettings`. Completed hours for an existing student are stored on `courseProgressOpenings`. Counts left blank are null. Outstanding balance and prepaid credit, when supplied, are stored in satang on `studentFinanceOpenings`.
+
 ## Reuse before adding UI
 
 - Layout: `DashboardLayout`, `Sidebar`, `Header`

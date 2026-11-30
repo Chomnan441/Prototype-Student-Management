@@ -7,14 +7,16 @@ import { StudentProfileTabs } from "../components/students/StudentProfileTabs";
 import { StudentStatusBadge } from "../components/students/StudentStatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { useAccess } from "../hooks/useAccess";
+import { useDomain } from "../hooks/useDomain";
 import { useStudents } from "../hooks/useStudents";
 import { useToast } from "../hooks/useToast";
 import type { StudentDraft } from "../types";
-import { displayValue, fullName } from "../utils/format";
+import { displayName, displayValue } from "../utils/format";
 
 export function StudentProfilePage() {
   const { id } = useParams();
   const { getStudent, updateStudent } = useStudents();
+  const { snapshot } = useDomain();
   const { can } = useAccess();
   const { pushToast } = useToast();
   const canUpdate = can("students.update");
@@ -57,10 +59,11 @@ export function StudentProfilePage() {
     note: student.note,
   };
 
-  function saveProfile(next: StudentDraft) {
+  function saveProfile(next: StudentDraft, _extras: unknown) {
+    void _extras;
     try {
       updateStudent(next);
-      pushToast(`Updated ${fullName(next.firstName, next.lastName)}.`);
+      pushToast(`Updated ${displayName(next.nickname, next.firstName)}.`);
       setEditing(false);
     } catch (caught) {
       pushToast(caught instanceof Error ? caught.message : "That change was refused.", "error");
@@ -79,10 +82,10 @@ export function StudentProfilePage() {
 
       <header className="mt-4 flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <StudentAvatar id={student.id} firstName={student.firstName} lastName={student.lastName} size="lg" />
+          <StudentAvatar id={student.id} firstName={student.firstName} lastName={student.lastName} nickname={student.nickname} size="lg" />
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-              {fullName(student.firstName, student.lastName)}
+              {displayName(student.nickname, student.firstName)}
             </h1>
             <p className="mt-1 text-sm text-slate-500">Nickname: {displayValue(student.nickname)}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -110,6 +113,14 @@ export function StudentProfilePage() {
           key={student.id}
           mode="edit"
           initial={draft}
+          subjects={[]}
+          rates={[]}
+          audit={{
+            createdAt: student.createdAt,
+            createdBy: snapshot.staffUsers.find((staff) => staff.id === student.createdBy)?.name ?? student.createdBy,
+            updatedAt: student.updatedAt,
+            updatedBy: snapshot.staffUsers.find((staff) => staff.id === student.updatedBy)?.name ?? student.updatedBy,
+          }}
           onClose={() => setEditing(false)}
           onSubmit={saveProfile}
         />

@@ -223,7 +223,7 @@ export function StudentProfileTabs({ student }: { student: Student }) {
 function Overview({ student }: { student: Student }) {
   const items = [
     { label: "First name", value: student.firstName },
-    { label: "Last name", value: displayValue(student.lastName) },
+    { label: "Surname", value: displayValue(student.lastName) },
     { label: "Nickname", value: displayValue(student.nickname) },
     { label: "Student ID", value: student.studentCode },
     { label: "Parent name", value: displayValue(student.parentName) },

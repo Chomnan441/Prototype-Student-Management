@@ -5,6 +5,7 @@ import type { Student } from "../../types";
 import type { DomainSnapshot, StudentCourse } from "../../types/domain";
 import { newAudit } from "./audit";
 import type { LegacyStudentRow } from "./legacyStudents";
+import { canonicalStudentId, DEFAULT_STUDENT_CODE_SETTINGS, legacyStudentCode, legacyStudentUuid } from "./studentCodes";
 
 const MIGRATION_ACTOR = "migration";
 
@@ -14,8 +15,8 @@ function hoursToMinutes(hours: number): number {
 
 function upgradeStudent(row: LegacyStudentRow): Student {
   return {
-    id: row.id,
-    studentCode: row.id,
+    id: /^STU-\d+$/.test(row.id) ? legacyStudentUuid(row.id) : row.id,
+    studentCode: legacyStudentCode(row.id) ?? row.id,
     firstName: row.firstName,
     nickname: row.nickname,
     lastName: row.lastName,
@@ -48,7 +49,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
 
   const mathCourse1 = course({
     id: "SC-STU0001-MATH-1",
-    studentId: "STU-0001",
+    studentId: canonicalStudentId("STU-0001"),
     subjectId: "SUB-MATH",
     courseNumber: 1,
     targetHours: 20,
@@ -61,7 +62,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
   });
   const mathCourse2 = course({
     id: "SC-STU0001-MATH-2",
-    studentId: "STU-0001",
+    studentId: canonicalStudentId("STU-0001"),
     subjectId: "SUB-MATH",
     courseNumber: 2,
     targetHours: 10,
@@ -74,7 +75,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
   });
   const englishCourse = course({
     id: "SC-STU0002-ENG-1",
-    studentId: "STU-0002",
+    studentId: canonicalStudentId("STU-0002"),
     subjectId: "SUB-ENG",
     courseNumber: 1,
     targetHours: 20,
@@ -127,8 +128,8 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
       },
     ],
     classStudents: [
-      { id: "CS-DEMO-1", classSessionId: "SES-DEMO-1", studentId: "STU-0001", ...audit },
-      { id: "CS-DEMO-2", classSessionId: "SES-DEMO-1", studentId: "STU-0002", ...audit },
+      { id: "CS-DEMO-1", classSessionId: "SES-DEMO-1", studentId: canonicalStudentId("STU-0001"), ...audit },
+      { id: "CS-DEMO-2", classSessionId: "SES-DEMO-1", studentId: canonicalStudentId("STU-0002"), ...audit },
     ],
     learningRecords: [
       {
@@ -209,10 +210,10 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
       { id: "RATE-ENG-2026", rateTableId: "RT-ENG", effectiveFrom: "2026-01-01", pricePerHourSatang: 40000, ...audit },
     ],
     studentRateOverrides: [
-      { id: "OVR-STU0001-MATH", studentId: "STU-0001", subjectId: "SUB-MATH", rateVersionId: "RATE-MATH-2026", ...audit },
+      { id: "OVR-STU0001-MATH", studentId: canonicalStudentId("STU-0001"), subjectId: "SUB-MATH", rateVersionId: "RATE-MATH-2026", ...audit },
     ],
     discounts: [{ id: "DISC-500", name: "Synthetic sibling discount", amountSatang: 5000, ...audit }],
-    invoices: [{ id: "INV-DEMO-1", studentId: "STU-0001", issuedAt: "2026-11-01T02:00:00.000Z", ...audit }],
+    invoices: [{ id: "INV-DEMO-1", studentId: canonicalStudentId("STU-0001"), issuedAt: "2026-11-01T02:00:00.000Z", ...audit }],
     invoiceItems: [
       {
         id: "INV-ITEM-1",
@@ -234,7 +235,7 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
     payments: [
       {
         id: "PAY-DEMO-1",
-        studentId: "STU-0001",
+        studentId: canonicalStudentId("STU-0001"),
         paidAt: "2026-11-02T02:00:00.000Z",
         amountSatang: 100000,
         discountId: "DISC-500",
@@ -271,6 +272,13 @@ export function buildSnapshot(legacyStudents: LegacyStudentRow[] | null): Domain
       },
     ],
     legacyCourses: COURSES.map((item) => ({ ...item })),
-    legacyEnrollments: ENROLLMENTS.map((item) => ({ ...item, unit: "sessions" as const })),
+    legacyEnrollments: ENROLLMENTS.map((item) => ({
+      ...item,
+      studentId: canonicalStudentId(item.studentId),
+      unit: "sessions" as const,
+    })),
+    studentCodeSettings: DEFAULT_STUDENT_CODE_SETTINGS,
+    courseProgressOpenings: [],
+    studentFinanceOpenings: [],
   };
 }

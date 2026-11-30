@@ -187,6 +187,38 @@ export interface LegacyEnrollment {
   unit: "sessions";
 }
 
+/**
+ * Prefix and sequence are opaque configuration.
+ * This prototype does not assign a meaning to the prefix digits.
+ */
+export interface StudentCodeSettings {
+  prefix: string;
+  sequenceWidth: number;
+  nextSequence: number;
+}
+
+/** Completed hours entered for an existing student. Null counts mean the history is unknown. */
+export interface CourseProgressOpening extends AuditFields {
+  id: string;
+  studentCourseId: string;
+  completedMainMinutes: number;
+  completedAdditionalMinutes: number;
+  presentCount: number | null;
+  absentCount: number | null;
+  lateCount: number | null;
+  cancelledCount: number | null;
+  onlineMinutes: number | null;
+  onSiteMinutes: number | null;
+}
+
+/** Amounts entered during migration. Null means the amount was not supplied. */
+export interface StudentFinanceOpening extends AuditFields {
+  id: string;
+  studentId: string;
+  outstandingBalanceSatang: number | null;
+  prepaidCreditSatang: number | null;
+}
+
 export interface DomainSnapshot {
   version: 1;
   students: Student[];
@@ -212,4 +244,7 @@ export interface DomainSnapshot {
   auditLogs: AuditLog[];
   legacyCourses: LegacyCourse[];
   legacyEnrollments: LegacyEnrollment[];
+  studentCodeSettings: StudentCodeSettings;
+  courseProgressOpenings: CourseProgressOpening[];
+  studentFinanceOpenings: StudentFinanceOpening[];
 }

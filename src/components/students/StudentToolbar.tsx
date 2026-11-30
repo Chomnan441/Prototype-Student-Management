@@ -47,7 +47,7 @@ export function StudentToolbar({
               type="search"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="Search by ID, first name, last name, or nickname"
+              placeholder="Search by student code, nickname, first name, or surname"
               className={`${fieldClass} w-full pl-9`}
             />
           </div>

@@ -2,19 +2,24 @@ import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useSession } from "../hooks/useSession";
 import { domainRepository, type LoadedDomain } from "../services/domain/repository";
-import { selectStudent, selectVisibleStudents } from "../services/domain/selectors";
+import type { ExistingStudentExtras } from "../services/domain/existingStudent";
+import { selectDeletedStudents, selectStudent, selectVisibleStudents } from "../services/domain/selectors";
 import type { PermissionCode } from "../services/domain/access";
 import type { AccountStatus, Student, StudentDraft, StudentStatus } from "../types";
-import type { DomainSnapshot, StaffUserRecord } from "../types/domain";
+import type { DomainSnapshot, StaffUserRecord, StudentCodeSettings } from "../types/domain";
 
 interface DomainContextValue {
   snapshot: DomainSnapshot;
   persistenceWarning: string | null;
   students: Student[];
+  deletedStudents: Student[];
   addStudent: (draft: StudentDraft) => Student;
+  addExistingStudent: (draft: StudentDraft, extras: ExistingStudentExtras) => Student;
   updateStudent: (draft: StudentDraft) => void;
   setStudentStatus: (id: string, status: StudentStatus) => void;
   deleteStudent: (id: string) => void;
+  restoreStudent: (id: string) => void;
+  updateStudentCodeSettings: (settings: StudentCodeSettings) => void;
   registerStaff: (input: { name: string; email: string }) => StaffUserRecord;
   setAccountStatus: (staffUserId: string, status: AccountStatus) => void;
   setStaffPermission: (staffUserId: string, code: PermissionCode, granted: boolean) => void;
@@ -40,8 +45,14 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       snapshot: loaded.snapshot,
       persistenceWarning: loaded.warning,
       students: selectVisibleStudents(loaded.snapshot),
+      deletedStudents: selectDeletedStudents(loaded.snapshot),
       addStudent: (draft) => {
         const result = domainRepository.createStudent(loaded.snapshot, draft, actorId);
+        commit(result.snapshot);
+        return result.student;
+      },
+      addExistingStudent: (draft, extras) => {
+        const result = domainRepository.createExistingStudent(loaded.snapshot, draft, extras, actorId);
         commit(result.snapshot);
         return result.student;
       },
@@ -53,6 +64,12 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       },
       deleteStudent: (id) => {
         commit(domainRepository.deleteStudent(loaded.snapshot, id, actorId));
+      },
+      restoreStudent: (id) => {
+        commit(domainRepository.restoreStudent(loaded.snapshot, id, actorId));
+      },
+      updateStudentCodeSettings: (settings) => {
+        commit(domainRepository.updateStudentCodeSettings(loaded.snapshot, settings, actorId));
       },
       registerStaff: (input) => {
         const result = domainRepository.registerStaff(loaded.snapshot, input);
@@ -86,15 +103,27 @@ export function useDomain(): DomainContextValue {
 
 export function useStudents(): Pick<
   DomainContextValue,
-  "students" | "addStudent" | "updateStudent" | "setStudentStatus" | "deleteStudent" | "resetDemoData" | "getStudent"
+  | "students"
+  | "deletedStudents"
+  | "addStudent"
+  | "addExistingStudent"
+  | "updateStudent"
+  | "setStudentStatus"
+  | "deleteStudent"
+  | "restoreStudent"
+  | "resetDemoData"
+  | "getStudent"
 > {
   const domain = useDomain();
   return {
     students: domain.students,
+    deletedStudents: domain.deletedStudents,
     addStudent: domain.addStudent,
+    addExistingStudent: domain.addExistingStudent,
     updateStudent: domain.updateStudent,
     setStudentStatus: domain.setStudentStatus,
     deleteStudent: domain.deleteStudent,
+    restoreStudent: domain.restoreStudent,
     resetDemoData: domain.resetDemoData,
     getStudent: domain.getStudent,
   };
