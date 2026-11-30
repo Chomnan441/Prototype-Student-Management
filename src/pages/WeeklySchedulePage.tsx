@@ -110,6 +110,7 @@ export function WeeklySchedulePage() {
         attendanceStatusId: record.attendanceStatusId,
         linkedCourseId: record.linkedCourseId ?? null,
         notes: record.notes ?? "",
+        location: record.location ?? "",
         coversAbsenceId: record.coversAbsenceId,
         seriesKey: record.seriesKey,
       })),
@@ -168,6 +169,7 @@ export function WeeklySchedulePage() {
                     <button type="button" className="w-full rounded-lg border border-slate-200 px-2 py-2 text-left hover:border-indigo-300" onClick={() => setSelectedId(session.id)}>
                       <span className="block text-sm font-medium text-slate-900">{session.startTime}–{session.endTime}</span>
                       <span className="block text-xs text-slate-500">{CLASS_LABEL[session.classType]} · {names(snapshot, session)}</span>
+                      {sessionPlaces(snapshot, session.id) ? <span className="block text-xs text-slate-500">{sessionPlaces(snapshot, session.id)}</span> : null}
                     </button>
                   </li>
                 ))}
@@ -197,7 +199,7 @@ export function WeeklySchedulePage() {
                     <td className="px-4 py-3">{formatDate(session.date)}<br />{record.startTime}–{record.endTime}</td>
                     <td className="px-4 py-3">{CLASS_LABEL[session.classType]} · {session.registeredCount} registered</td>
                     <td className="px-4 py-3">{student ? displayName(student.nickname, student.firstName) : "Student"}</td>
-                    <td className="px-4 py-3">{subject?.name} · {record.learningMode === "online" ? "Online" : "On-site"} · {status?.label}</td>
+                    <td className="px-4 py-3">{subject?.name} · {record.learningMode === "online" ? "Online" : "On-site"} · {status?.label}{record.location ? ` · ${record.location}` : ""}</td>
                     <td className="px-4 py-3">
                       <button type="button" className="font-medium text-indigo-700" onClick={() => setSelectedId(session.id)}>{record.recordState === "finalized" ? "Finalized" : "Planned"}</button>
                     </td>
@@ -242,7 +244,7 @@ export function WeeklySchedulePage() {
               return (
                 <li key={record.id} className="rounded-lg border border-slate-200 p-3">
                   <p className="text-sm font-medium text-slate-900">{student ? displayName(student.nickname, student.firstName) : "Student"} · {subject?.name}</p>
-                  <p className="text-sm text-slate-600">{record.startTime}–{record.endTime} · {record.learningMode === "online" ? "Online" : "On-site"} · {status?.label} · {record.recordState === "finalized" ? "Finalized" : "Planned"}</p>
+                  <p className="text-sm text-slate-600">{record.startTime}–{record.endTime} · {record.learningMode === "online" ? "Online" : "On-site"} · {status?.label} · {record.recordState === "finalized" ? "Finalized" : "Planned"}{record.location ? ` · ${record.location}` : ""}</p>
                   {discrepancy ? <p className="mt-1 text-sm text-amber-800">{discrepancy}</p> : null}
                   {status?.code === "absent" && canManage ? (
                     <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(event) => {
@@ -340,6 +342,13 @@ function matchesRecordFilters(
     if (statusId !== "all" && record.attendanceStatusId !== statusId) return false;
     return true;
   });
+}
+
+function sessionPlaces(snapshot: ReturnType<typeof useDomain>["snapshot"], sessionId: string): string {
+  const places = recordsFor(snapshot, sessionId)
+    .map((record) => record.location?.trim() ?? "")
+    .filter((place) => place.length > 0);
+  return [...new Set(places)].join(", ");
 }
 
 function names(snapshot: ReturnType<typeof useDomain>["snapshot"], session: ClassSession): string {

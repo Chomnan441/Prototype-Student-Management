@@ -37,6 +37,7 @@ export interface ProfileSession {
   subjectName: string;
   teacherNames: string;
   learningMode: string;
+  location: string;
   classmates: string;
   statusLabel: string;
   recordState: string;
@@ -54,6 +55,7 @@ export interface ProfileLearningRow {
   statusId: string;
   statusLabel: string;
   learningMode: string;
+  location: string;
   startTime: string;
   endTime: string;
   durationMinutes: number;
@@ -226,6 +228,7 @@ function learningRows(snapshot: DomainSnapshot, studentId: string): ProfileLearn
         statusId: record.attendanceStatusId,
         statusLabel: snapshot.attendanceStatuses.find((status) => status.id === record.attendanceStatusId)?.label ?? "Status",
         learningMode: record.learningMode === "online" ? "Online" : "On-site",
+        location: record.location?.trim() ?? "",
         startTime: record.startTime,
         endTime: record.endTime,
         durationMinutes: record.durationMinutes,
@@ -262,6 +265,7 @@ function upcomingSessions(snapshot: DomainSnapshot, studentId: string, asOf: str
         subjectName: "No subject yet",
         teacherNames: names(snapshot, session.staffUserIds),
         learningMode: "Not set",
+        location: "",
         classmates: classmates.join(", ") || "None",
         statusLabel: "Planned",
         recordState: "planned",
@@ -281,6 +285,7 @@ function sessionRow(snapshot: DomainSnapshot, session: { id: string; date: strin
     subjectName: snapshot.subjects.find((subject) => subject.id === record.subjectId)?.name ?? "Subject",
     teacherNames: names(snapshot, record.staffUserIds),
     learningMode: record.learningMode === "online" ? "Online" : "On-site",
+    location: record.location?.trim() ?? "",
     classmates: classmates.join(", ") || "None",
     statusLabel: snapshot.attendanceStatuses.find((status) => status.id === record.attendanceStatusId)?.label ?? "Status",
     recordState: record.recordState === "finalized" ? "Finalized" : "Planned",

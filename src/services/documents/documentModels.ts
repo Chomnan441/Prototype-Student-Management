@@ -11,6 +11,7 @@ import { formatHours, formatMoney, inDateRange, logoSource, modeLabel, personNam
  * Parent learning statuses use the proposed labels below.
  * Statuses without one of those labels are omitted from the parent learning report.
  * Classmates, notes, salaries, audit logs, pricing tables, and rate-group ids stay out of parent PDFs.
+ * A weekly schedule row includes the location saved on that student's learning record. A blank location means none was entered.
  * Receipt course lines and the amount received come from the stored receipt snapshot.
  * Invoice amounts come from the stored invoice items.
  * Allocations belong to a course, so a course balance is not split across invoices.
@@ -41,6 +42,7 @@ export interface WeeklyScheduleRow {
   subject: string;
   teacher: string;
   mode: string;
+  location: string;
   hours: string;
 }
 
@@ -170,6 +172,7 @@ export function buildWeeklyScheduleDocument(
       subject: subjectName(snapshot, record.subjectId),
       teacher: teacherNames(snapshot, record.staffUserIds),
       mode: modeLabel(record.learningMode),
+      location: record.location?.trim() ?? "",
       hours: formatHours(record.durationMinutes),
     });
   }

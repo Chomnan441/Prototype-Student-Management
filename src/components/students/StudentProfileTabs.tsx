@@ -214,6 +214,7 @@ function SessionList({ rows }: { rows: StudentProfileView["upcoming"] }) {
             <th className="py-2 pr-4 font-medium" scope="col">Subject</th>
             <th className="py-2 pr-4 font-medium" scope="col">Teacher</th>
             <th className="py-2 pr-4 font-medium" scope="col">Mode</th>
+            <th className="py-2 pr-4 font-medium" scope="col">Location</th>
             <th className="py-2 font-medium" scope="col">Classmates</th>
           </tr>
         </thead>
@@ -225,6 +226,7 @@ function SessionList({ rows }: { rows: StudentProfileView["upcoming"] }) {
               <td className="py-3 pr-4 font-medium text-slate-900">{row.subjectName}</td>
               <td className="py-3 pr-4">{row.teacherNames}</td>
               <td className="py-3 pr-4">{row.learningMode}</td>
+              <td className="py-3 pr-4">{row.location || "—"}</td>
               <td className="py-3">{row.classmates}</td>
             </tr>
           ))}
@@ -294,7 +296,7 @@ function LearningRow({ row }: { row: ProfileLearningRow }) {
   return (
     <tr>
       <td className="py-3 pr-3">{formatDate(row.date)}<br />{row.startTime}–{row.endTime}</td>
-      <td className="py-3 pr-3">{row.subjectName} · {row.courseLabel}<br />{row.teacherNames} · {row.learningMode} · {row.statusLabel}</td>
+      <td className="py-3 pr-3">{row.subjectName} · {row.courseLabel}<br />{row.teacherNames} · {row.learningMode} · {row.statusLabel}{row.location ? <><br />{row.location}</> : null}</td>
       <td className="py-3 pr-3">{hours(row.durationMinutes)}</td>
       <td className="py-3 pr-3">{row.rateLabel}</td>
       <td className="py-3 pr-3">Main {hours(row.mainMinutes)}<br />Additional {hours(row.additionalMinutes)}</td>

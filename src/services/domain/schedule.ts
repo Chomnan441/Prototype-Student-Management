@@ -27,6 +27,7 @@ export interface LearningDraft {
   attendanceStatusId: string;
   linkedCourseId: string | null;
   notes: string;
+  location: string;
   coversAbsenceId: string | null;
   seriesKey: string | null;
 }
@@ -322,6 +323,7 @@ function writeSession(snapshot: DomainSnapshot, draft: ClassDraft, actorId: stri
               learningMode: record.learningMode,
               attendanceStatusId: record.attendanceStatusId,
               notes: record.notes.trim(),
+              location: cleanLocation(record.location),
               linkedCourseId: record.linkedCourseId,
               coversAbsenceId: record.coversAbsenceId,
               seriesKey: previous.seriesKey,
@@ -347,6 +349,7 @@ function writeSession(snapshot: DomainSnapshot, draft: ClassDraft, actorId: stri
       attendanceStatusId: record.attendanceStatusId,
       learningMode: record.learningMode,
       notes: record.notes.trim(),
+      location: cleanLocation(record.location),
       recordState: "planned",
       linkedCourseId: record.linkedCourseId,
       coversAbsenceId: record.coversAbsenceId,
@@ -418,6 +421,7 @@ function applyFuture(snapshot: DomainSnapshot, source: ClassSession, actorId: st
                 learningMode: match.learningMode,
                 attendanceStatusId: match.attendanceStatusId,
                 notes: match.notes,
+                location: match.location ?? "",
                 linkedCourseId: match.linkedCourseId,
                 recordState: "planned",
                 ...touchAudit(actorId, at),
@@ -504,6 +508,7 @@ export function copyPreviousWeek(snapshot: DomainSnapshot, weekStart: string, ac
           attendanceStatusId: record.attendanceStatusId,
           linkedCourseId: record.linkedCourseId ?? null,
           notes: record.notes,
+          location: record.location ?? "",
           coversAbsenceId: record.coversAbsenceId,
           seriesKey: record.seriesKey,
         })),
@@ -621,6 +626,7 @@ export function createMakeup(
         attendanceStatusId: makeupStatus.id,
         linkedCourseId: absence.linkedCourseId ?? null,
         notes: "",
+        location: absence.location ?? "",
         coversAbsenceId: absence.id,
         seriesKey: null,
       },
@@ -658,6 +664,12 @@ export function billingDiscrepancy(snapshot: DomainSnapshot, recordId: string): 
     return "The recorded price was kept because the current rate line could not be read.";
   }
   return null;
+}
+
+function cleanLocation(value: string | undefined): string {
+  const location = (value ?? "").trim();
+  if (location.length > 80) throw new Error("Location must be 80 characters or fewer.");
+  return location;
 }
 
 function exampleAudit(at: string): AuditFields {

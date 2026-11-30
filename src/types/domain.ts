@@ -114,6 +114,8 @@ export interface LearningRecord extends AuditFields {
   learningMode: LearningMode;
   staffUserIds: string[];
   notes: string;
+  /** Place where this student attends. Blank or missing means none was entered. */
+  location?: string;
   /** Missing means finalized when the class date is today or earlier, and planned when it is later. */
   recordState?: LearningRecordState;
   /** Keeps a make-up or additional record on this course during later edits. */

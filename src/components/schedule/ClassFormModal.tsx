@@ -23,6 +23,7 @@ function blankRecord(studentId: string, staffUserId: string, start: string, end:
     attendanceStatusId: "",
     linkedCourseId: null,
     notes: "",
+    location: "",
     coversAbsenceId: null,
     seriesKey: null,
   };
@@ -211,6 +212,9 @@ export function ClassFormModal({
                       <option value="">Assign when hours are finalized</option>
                       {courses.map((course) => <option key={course.id} value={course.id}>Course {course.courseNumber}</option>)}
                     </select>
+                  </label>
+                  <label className="block text-xs font-medium text-slate-600 sm:col-span-2">Location
+                    <input className={fieldClass} value={record.location} maxLength={80} placeholder="Where this student attends" onChange={(event) => updateRecord(index, { location: event.target.value })} />
                   </label>
                   <label className="block text-xs font-medium text-slate-600">Notes<input className={fieldClass} value={record.notes} onChange={(event) => updateRecord(index, { notes: event.target.value })} /></label>
                 </div>

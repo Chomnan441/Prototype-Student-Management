@@ -76,7 +76,7 @@ export function WeeklySchedulePdf({ model }: { model: WeeklyScheduleModel }) {
       <Page size="A4" style={styles.page}>
         <Header name={model.institutionName} logo={model.logoDataUrl} title="Weekly schedule" subtitle={`${model.studentName} · ${model.studentCode}`} />
         <Text style={styles.line}>Week {model.week}</Text>
-        <Grid columns={["Date", "Time", "Subject", "Teacher", "Online / On-site", "Hours"]} rows={model.rows.map((row) => [row.date, row.time, row.subject, row.teacher, row.mode, row.hours])} empty="No classes in this week." />
+        <Grid columns={["Date", "Time", "Subject", "Teacher", "Online / On-site", "Location", "Hours"]} rows={model.rows.map((row) => [row.date, row.time, row.subject, row.teacher, row.mode, row.location, row.hours])} empty="No classes in this week." />
         <Text style={styles.section}>Total scheduled hours {model.totalHours}</Text>
         <Footer label={model.studentCode} />
       </Page>

@@ -28,6 +28,7 @@ function draft(overrides: Partial<ClassDraft>): ClassDraft {
         attendanceStatusId: "ATT-CONFIRMED",
         linkedCourseId: null,
         notes: "",
+        location: "",
         coversAbsenceId: null,
         seriesKey: null,
       },
@@ -38,9 +39,10 @@ function draft(overrides: Partial<ClassDraft>): ClassDraft {
 
 test("a future class stays planned and overlap does not block saving", () => {
   const snapshot = buildSnapshot(null);
-  const first = saveClass(snapshot, draft({}), "admin-1", "2026-11-30");
+  const first = saveClass(snapshot, draft({ records: [{ ...draft({}).records[0], location: "Central Plaza" }] }), "admin-1", "2026-11-30");
   const created = first.snapshot.learningRecords.find((record) => record.recordState === "planned" && record.subjectId === "SUB-MATH" && record.startTime === "10:00");
   assert.ok(created);
+  assert.equal(created.location, "Central Plaza");
   assert.equal(first.snapshot.courseHourAllocations.some((row) => row.learningRecordId === created.id && row.deletedAt === null), false);
   const second = saveClass(
     first.snapshot,
